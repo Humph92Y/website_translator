@@ -24,9 +24,9 @@ echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile && eval "$(/opt/
 brew install xcodegen
 ```
 
-프로젝트 내려받기:
+프로젝트 내려받기 (아직 검토 중인 PR 브랜치를 받습니다. PR이 병합되면 `-b ...` 부분 없이 받아도 됩니다):
 ```sh
-cd ~/Desktop && git clone https://github.com/Humph92Y/website_translator.git && cd website_translator
+cd ~/Desktop && git clone -b claude/project-thread-mw01d2 https://github.com/Humph92Y/website_translator.git && cd website_translator
 ```
 
 앱 고유 이름 정하기 — 아래 `myname`을 **영어 소문자로 된 본인만의 단어**(예: 이름 영문)로 바꿔서 실행합니다.

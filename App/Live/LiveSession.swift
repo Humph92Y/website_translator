@@ -18,8 +18,8 @@ final class LiveSession: ObservableObject {
             case .idle: return "준비됨"
             case .preparing: return "준비 중…"
             case .needsLanguagePack: return "번역 언어 팩을 받아 주세요"
-            case .waitingForCapture: return "'방송 시작'을 눌러 주세요"
-            case .live: return "자막 켜짐"
+            case .waitingForCapture: return "기다리는 중…"
+            case .live: return "실행 중"
             case .failed: return "시작하지 못했어요"
             }
         }
@@ -29,7 +29,7 @@ final class LiveSession: ObservableObject {
             case .idle: return "영상 언어와 자막 언어를 고르고 시작을 누르세요."
             case .preparing: return "음성 인식과 번역을 준비하고 있어요."
             case .needsLanguagePack: return "처음 한 번만 받으면 이후에는 인터넷 없이 동작해요."
-            case .waitingForCapture: return "열린 화면에서 'LiveSub'가 선택된 상태로 '방송 시작'을 누르세요."
+            case .waitingForCapture: return "열린 화면에서 'LiveSub'가 선택된 상태로 '방송 시작'을 누르면 소리 캡처가 시작돼요."
             case .live: return "Safari로 가서 영상을 재생하세요. 자막 창은 끌어서 옮길 수 있어요."
             case .failed(let message): return message
             }
@@ -37,6 +37,9 @@ final class LiveSession: ObservableObject {
     }
 
     @Published private(set) var state: State = .idle
+    /// 소리 캡처 연결을 오래 기다리는 중인지 (도움말·다시 열기 버튼 표시용)
+    @Published private(set) var captureSlow = false
+    private var slowTimer: DispatchWorkItem?
     var isActive: Bool { state == .preparing || state == .waitingForCapture || state == .live }
 
     let speech: SpeechEngine
@@ -90,20 +93,36 @@ final class LiveSession: ObservableObject {
         // 3) 소리 캡처
         capture.appBecameActive()
         translation.clear()
-        if capture.captureConnected || capture.sckRunning {
+        if capture.captureConnected {
             goLive()
         } else {
+            // 실기기에서 검증된 ReplayKit 방송 경로를 사용 (iOS 27에서도 동작 확인).
+            // ScreenCaptureKit 경로는 실기기 검증 전이라 자동 시작에는 쓰지 않음.
             state = .waitingForCapture
-            if capture.isScreenCaptureKitAvailable {
-                capture.startScreenCaptureKit()   // iOS 27+: 앱 안에서 바로 캡처
-                goLive()
-            } else {
-                launcher.present()                // iOS 26: 시스템 방송 화면
-            }
+            launcher.present()
+            scheduleSlowHint()
         }
     }
 
+    /// 방송 시작 화면을 다시 엽니다 (사용자가 닫았거나 못 본 경우)
+    func reopenCapturePicker() {
+        launcher.present()
+        scheduleSlowHint()
+    }
+
+    private func scheduleSlowHint() {
+        captureSlow = false
+        slowTimer?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.state == .waitingForCapture else { return }
+            self.captureSlow = true
+        }
+        slowTimer = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12, execute: work)
+    }
+
     func stop() {
+        slowTimer?.cancel(); captureSlow = false
         let wasCapturing = capture.captureConnected
         speech.stop()
         pip.stop()
@@ -131,6 +150,7 @@ final class LiveSession: ObservableObject {
     }
 
     private func goLive() {
+        slowTimer?.cancel(); captureSlow = false
         state = .live
         // 방송 시작 화면이 닫힐 시간을 조금 준 뒤 자막 창을 띄움
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in

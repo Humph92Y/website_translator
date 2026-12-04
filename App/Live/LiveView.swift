@@ -124,7 +124,15 @@ struct LiveView: View {
             VStack(spacing: 10) {
                 Image(systemName: session.isActive ? "stop.fill" : "play.fill")
                     .font(.system(size: 44, weight: .bold))
-                Text(session.isActive ? "중지" : "시작").font(.title2.bold())
+                Text(session.isActive ? "중단" : "시작").font(.title2.bold())
+                if session.state == .live {
+                    Text("실행 중").font(.caption).opacity(0.85)
+                } else if session.state == .waitingForCapture || session.state == .preparing {
+                    HStack(spacing: 4) {
+                        ProgressView().tint(.white).scaleEffect(0.7)
+                        Text("기다리는 중…").font(.caption)
+                    }
+                }
             }
             .foregroundStyle(.white)
             .frame(width: 180, height: 180)
@@ -139,17 +147,26 @@ struct LiveView: View {
         .buttonStyle(.plain)
         .sensoryFeedback(.impact, trigger: session.isActive)
         .padding(.vertical, 6)
-        .accessibilityLabel(session.isActive ? "자막 중지" : "자막 시작")
+        .accessibilityLabel(session.isActive ? "자막 중단" : "자막 시작")
     }
 
     private var statusCard: some View {
         HStack(alignment: .top, spacing: 12) {
             Circle().fill(statusColor).frame(width: 12, height: 12).padding(.top, 5)
             VStack(alignment: .leading, spacing: 4) {
-                Text(session.state.title).font(.headline)
+                Text(session.state.title).font(session.state == .live ? .subheadline.weight(.semibold) : .headline)
                 Text(session.state.detail).font(.subheadline).foregroundStyle(.secondary)
                 if session.state == .needsLanguagePack {
                     Button("언어 팩 받기") { translation.requestDownload() }
+                        .buttonStyle(.borderedProminent)
+                        .tint(Theme.brandColor)
+                        .padding(.top, 4)
+                }
+                if session.state == .waitingForCapture, session.captureSlow {
+                    Text("방송 화면이 안 보이면 아래 버튼을 눌러 주세요. 'LiveSub'가 선택됐는지, '방송 시작'을 눌렀는지 확인해 주세요.")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                    Button("방송 화면 다시 열기") { session.reopenCapturePicker() }
                         .buttonStyle(.borderedProminent)
                         .tint(Theme.brandColor)
                         .padding(.top, 4)

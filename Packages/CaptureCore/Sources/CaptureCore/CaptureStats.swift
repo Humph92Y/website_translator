@@ -32,6 +32,10 @@ public struct CaptureStats: Codable, Equatable, Sendable {
     public var lastLevel = AudioLevel.silent
     public var maxPeakDBFS = AudioLevel.silenceFloor
     public var silentBuffers = 0
+    /// 변환 전 원본 오디오의 최대 Peak — 원본이 무음인지, 변환 과정 문제인지 구분
+    public var sourceMaxPeakDBFS = AudioLevel.silenceFloor
+    /// 원본 기준 받은 오디오 길이(초)
+    public var sourceSeconds: Double = 0
 
     // 타임스탬프
     public var firstPTS: Double?
@@ -52,8 +56,14 @@ public struct CaptureStats: Codable, Equatable, Sendable {
         self.updatedAt = startedAt
     }
 
-    /// 무음이 아닌 오디오를 받은 적이 있는가 = "실제 소리가 캡처되었다"는 증거
-    public var hasNonSilentAudio: Bool { maxPeakDBFS > AudioLevelMeter.silenceThresholdDBFS }
+    /// 영상 속 대사·음악 수준의 소리를 받은 적이 있는가 = "실제 소리가 캡처되었다"는 증거
+    /// (2026-12-04 실기기에서 최대 -56 dBFS의 거의 무음이 '감지'로 표시된 문제 → 기준을 -40 dBFS로 상향)
+    public var hasNonSilentAudio: Bool { maxPeakDBFS > AudioLevelMeter.audibleThresholdDBFS }
+
+    public mutating func record(sourcePeakDBFS: Double, sourceDuration: Double) {
+        sourceMaxPeakDBFS = max(sourceMaxPeakDBFS, sourcePeakDBFS)
+        sourceSeconds += sourceDuration
+    }
 
     public mutating func record(level: AudioLevel, frames: Int, sampleRate: Double) {
         lastLevel = level

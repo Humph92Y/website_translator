@@ -112,3 +112,38 @@ final class SubtitleStyleTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(SubtitleStyle.self, from: data), s)
     }
 }
+
+final class RawPCMDecoderTests: XCTestCase {
+    private func bytes16(_ values: [Int16], bigEndian: Bool) -> [UInt8] {
+        values.flatMap { v -> [UInt8] in
+            let u = UInt16(bitPattern: v)
+            return bigEndian ? [UInt8(u >> 8), UInt8(u & 0xff)] : [UInt8(u & 0xff), UInt8(u >> 8)]
+        }
+    }
+
+    func testBigEndianInt16StereoInterleaved() throws {
+        // L=16384(0.5), R=-16384(-0.5) → mono 0, peak 0.5
+        let raw = bytes16([16384, -16384, 16384, 16384], bigEndian: true)
+        let f = RawPCMDecoder.Format(channels: 2, bitsPerChannel: 16, isFloat: false, isBigEndian: true, isNonInterleaved: false)
+        let out = try raw.withUnsafeBytes { try RawPCMDecoder.decodeMono($0, frames: 2, format: f) }
+        XCTAssertEqual(out.mono[0], 0, accuracy: 1e-6)
+        XCTAssertEqual(out.mono[1], 0.5, accuracy: 1e-6)
+        XCTAssertEqual(out.peak, 0.5, accuracy: 1e-6)
+    }
+
+    func testReadingBigEndianAsLittleEndianWouldBeWrong() throws {
+        let raw = bytes16([16384], bigEndian: true)
+        let le = RawPCMDecoder.Format(channels: 1, bitsPerChannel: 16, isFloat: false, isBigEndian: false, isNonInterleaved: false)
+        let out = try raw.withUnsafeBytes { try RawPCMDecoder.decodeMono($0, frames: 1, format: le) }
+        XCTAssertNotEqual(out.mono[0], 0.5, accuracy: 1e-3) // 0x4000을 0x0040으로 잘못 읽음 → 거의 무음
+    }
+
+    func testFloat32NonInterleaved() throws {
+        let values: [Float] = [0.25, 0.75, -0.25, 0.25] // L: 0.25, 0.75 / R: -0.25, 0.25
+        let raw = values.flatMap { v -> [UInt8] in withUnsafeBytes(of: v.bitPattern.littleEndian) { Array($0) } }
+        let f = RawPCMDecoder.Format(channels: 2, bitsPerChannel: 32, isFloat: true, isBigEndian: false, isNonInterleaved: true)
+        let out = try raw.withUnsafeBytes { try RawPCMDecoder.decodeMono($0, frames: 2, format: f) }
+        XCTAssertEqual(out.mono, [0, 0.5])
+        XCTAssertEqual(out.peak, 0.75)
+    }
+}

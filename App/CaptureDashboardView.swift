@@ -29,7 +29,8 @@ struct CaptureDashboardView: View {
 
                 Section("2. 판정") {
                     verdictRow("앱 오디오 버퍼 수신", ok: (model.stats?.appAudioBuffers ?? 0) > 0)
-                    verdictRow("실제 소리 감지 (무음 아님)", ok: model.stats?.hasNonSilentAudio == true)
+                    verdictRow("실제 소리 감지 (최대 Peak > -40 dBFS)", ok: model.stats?.hasNonSilentAudio == true,
+                               detail: model.stats.map { String(format: "원본 %.0f dBFS / 변환 후 %.0f dBFS", $0.sourceMaxPeakDBFS, $0.maxPeakDBFS) })
                     verdictRow("마이크 미사용", ok: model.stats != nil, detail: "마이크 버퍼 \(model.stats?.micAudioBuffersIgnored ?? 0)개는 읽지 않고 폐기")
                     verdictRow("앱으로 PCM 전달", ok: model.hostReceivedSeconds > 0,
                                detail: String(format: "%.1f초 수신", model.hostReceivedSeconds))
@@ -40,9 +41,11 @@ struct CaptureDashboardView: View {
                         row("경로", s.backend == .replayKitBroadcast ? "ReplayKit 확장" : "ScreenCaptureKit")
                         row("원본 형식", s.sourceFormatSummary)
                         row("앱 오디오 버퍼", "\(s.appAudioBuffers)")
+                        row("받은 오디오 (원본 기준)", String(format: "%.1f초", s.sourceSeconds))
                         row("변환된 오디오", String(format: "%.1f초 (16 kHz mono)", s.convertedSeconds))
+                        row("원본 최대 Peak", String(format: "%.0f dBFS", s.sourceMaxPeakDBFS))
                         row("현재 음량 RMS / Peak", String(format: "%.0f / %.0f dBFS", s.lastLevel.rmsDBFS, s.lastLevel.peakDBFS))
-                        row("최대 Peak", String(format: "%.0f dBFS", s.maxPeakDBFS))
+                        row("변환 후 최대 Peak", String(format: "%.0f dBFS", s.maxPeakDBFS))
                         row("무음 버퍼", "\(s.silentBuffers)")
                         row("마지막 타임스탬프", s.lastPTS.map { String(format: "%.2f초", $0) } ?? "-")
                         row("끊김(gap) / 최대", String(format: "%d회 / %.2f초", s.gapCount, s.maxGapSeconds))

@@ -118,10 +118,11 @@ final class ScreenCaptureKitAudioSource: NSObject, SCStreamOutput, SCStreamDeleg
         do {
             let out = try converter.convert(sampleBuffer)
             stats.sourceFormatSummary = converter.sourceSummary
-            stats.sourceSampleRate = converter.sourceFormat?.sampleRate ?? 0
-            stats.sourceChannels = Int(converter.sourceFormat?.channelCount ?? 0)
+            stats.sourceSampleRate = converter.sourceSampleRate
+            stats.sourceChannels = converter.sourceChannels
             gaps.observe(pts: out.pts, duration: out.duration)
             stats.record(level: out.level, frames: out.frames, sampleRate: 16_000)
+            stats.record(sourcePeakDBFS: out.sourcePeakDBFS, sourceDuration: out.duration)
             onAudio?(out.pts, out.pcm16LE)
         } catch {
             stats.conversionFailures += 1

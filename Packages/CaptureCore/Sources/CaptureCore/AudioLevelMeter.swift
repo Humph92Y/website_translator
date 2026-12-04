@@ -18,6 +18,8 @@ public struct AudioLevel: Codable, Equatable, Sendable {
 public enum AudioLevelMeter {
     /// 이 값보다 RMS가 낮으면 "무음 버퍼"로 집계합니다. (-60 dBFS ≈ 매우 작은 배경 소음)
     public static let silenceThresholdDBFS: Double = -60
+    /// 이 값보다 Peak가 크면 "들리는 소리"로 판정 (영상 대사는 보통 -30 ~ -6 dBFS)
+    public static let audibleThresholdDBFS: Double = -40
 
     public static func level(int16 samples: UnsafeBufferPointer<Int16>) -> AudioLevel {
         guard !samples.isEmpty else { return .silent }

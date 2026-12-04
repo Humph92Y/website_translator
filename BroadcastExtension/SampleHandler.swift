@@ -74,8 +74,8 @@ final class SampleHandler: RPBroadcastSampleHandler {
             Result { try converter.convert(sampleBuffer) }
         }
         let summary = converter.sourceSummary
-        let sourceRate = converter.sourceFormat?.sampleRate ?? 0
-        let sourceChannels = Int(converter.sourceFormat?.channelCount ?? 0)
+        let sourceRate = converter.sourceSampleRate
+        let sourceChannels = converter.sourceChannels
         queue.async {
             guard !self.finished else { return }
             self.stats.appAudioBuffers += 1
@@ -86,6 +86,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
                 self.stats.sourceChannels = sourceChannels
                 self.gaps.observe(pts: out.pts, duration: out.duration)
                 self.stats.record(level: out.level, frames: out.frames, sampleRate: 16_000)
+                self.stats.record(sourcePeakDBFS: out.sourcePeakDBFS, sourceDuration: out.duration)
                 if self.authenticated {
                     self.pcmQueue.push(LoopbackWire.audioPayload(pts: out.pts, pcm16LE: out.pcm16LE))
                     self.pump()

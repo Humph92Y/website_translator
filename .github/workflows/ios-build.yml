@@ -28,7 +28,7 @@ jobs:
           xcodegen generate
       - name: Print generated Xcode project (base64 tar)
         run: |
-          tar czf /tmp/xcodeproj.tgz LiveSubtitle.xcodeproj
+          COPYFILE_DISABLE=1 tar czf /tmp/xcodeproj.tgz LiveSubtitle.xcodeproj Config/App-Info.plist Config/Broadcast-Info.plist
           echo "XCODEPROJ_BEGIN"; base64 -i /tmp/xcodeproj.tgz | tr -d '\n'; echo; echo "XCODEPROJ_END"
       - name: Build app + broadcast extension (iOS Simulator, unsigned)
         run: |

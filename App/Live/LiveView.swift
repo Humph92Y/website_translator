@@ -82,8 +82,14 @@ struct LiveView: View {
 
     /// 실험 기능: 기기 내 AI로 번역 다듬기 (Apple Intelligence 지원 기기만)
     private var refineCard: some View {
-        let status = TranslationRefiner.status(targetCode: translation.target.rawValue)
-        return VStack(alignment: .leading, spacing: 4) {
+        // 모델 내려받기가 끝나면 자동으로 반영되도록 5초마다 상태를 다시 확인
+        TimelineView(.periodic(from: .now, by: 5)) { _ in
+            refineCardContent(TranslationRefiner.status(targetCode: translation.target.rawValue))
+        }
+    }
+
+    private func refineCardContent(_ status: (available: Bool, reason: String)) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
             Toggle(isOn: $translation.refineEnabled) {
                 Label("AI로 번역 다듬기 (실험)", systemImage: "sparkles")
             }

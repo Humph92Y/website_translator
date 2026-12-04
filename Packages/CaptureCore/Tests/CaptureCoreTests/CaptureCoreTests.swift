@@ -98,3 +98,17 @@ final class CaptureStatsTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(CaptureStats.self, from: data), s)
     }
 }
+
+final class SubtitleStyleTests: XCTestCase {
+    func testDefaultsAndClamping() throws {
+        var s = SubtitleStyle.default
+        XCTAssertEqual(s.textColor, .white)
+        XCTAssertEqual(s.position, .bottom)
+        s.fontSize = 100; s.backgroundOpacity = -1; s.maxLines = 5
+        XCTAssertEqual(s.fontSize, SubtitleStyle.fontRange.upperBound)
+        XCTAssertEqual(s.backgroundOpacity, 0)
+        XCTAssertEqual(s.maxLines, 2)
+        let data = try JSONEncoder().encode(s)
+        XCTAssertEqual(try JSONDecoder().decode(SubtitleStyle.self, from: data), s)
+    }
+}

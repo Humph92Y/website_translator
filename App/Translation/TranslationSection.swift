@@ -5,20 +5,20 @@ struct TranslationSection: View {
     @ObservedObject var translation: TranslationEngine
 
     var body: some View {
-        Section("번역 (기기 내)") {
+        Section(L("번역 (기기 내)")) {
             if let error = translation.lastError {
-                Text("번역 오류: \(error)").font(.caption).foregroundStyle(.red)
+                Text(L("번역 오류: %@", String(describing: error))).font(.caption).foregroundStyle(.red)
             }
             ForEach(translation.lines.prefix(5)) { line in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(line.translated).font(.headline)
-                    Text(String(format: "번역 %.0f ms", line.milliseconds)).font(.caption2).foregroundStyle(.secondary)
+                    Text(String(format: L("번역 %.0f ms"), line.milliseconds)).font(.caption2).foregroundStyle(.secondary)
                 }
             }
-            metric("평균 번역 시간", translation.averageMS.map { String(format: "%.0f ms", $0) } ?? "-")
-            metric("미리 번역 (말하는 중)", "\(translation.previewCount)회")
-            metric("밀려서 건너뛴 문장", "\(translation.skipped)")
-            metric("AI로 다듬은 문장", translation.refineEnabled ? "\(translation.refinedCount)개" : "꺼짐")
+            metric(L("평균 번역 시간"), translation.averageMS.map { String(format: "%.0f ms", $0) } ?? "-")
+            metric(L("미리 번역 (말하는 중)"), L("%ld회", translation.previewCount))
+            metric(L("밀려서 건너뛴 문장"), "\(translation.skipped)")
+            metric(L("AI로 다듬은 문장"), translation.refineEnabled ? L("%ld개", translation.refinedCount) : L("꺼짐"))
         }
     }
 

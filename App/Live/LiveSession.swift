@@ -16,22 +16,22 @@ final class LiveSession: ObservableObject {
 
         var title: String {
             switch self {
-            case .idle: return "준비됨"
-            case .preparing: return "준비 중…"
-            case .needsLanguagePack: return "번역 언어 팩을 받아 주세요"
-            case .waitingForCapture: return "기다리는 중…"
-            case .live: return "실행 중"
-            case .failed: return "시작하지 못했어요"
+            case .idle: return L("준비됨")
+            case .preparing: return L("준비 중…")
+            case .needsLanguagePack: return L("번역 언어 팩을 받아 주세요")
+            case .waitingForCapture: return L("기다리는 중…")
+            case .live: return L("실행 중")
+            case .failed: return L("시작하지 못했어요")
             }
         }
 
         var detail: String {
             switch self {
-            case .idle: return "영상 언어와 자막 언어를 고르고 시작을 누르세요."
-            case .preparing: return "음성 인식과 번역을 준비하고 있어요."
-            case .needsLanguagePack: return "처음 한 번만 받으면 이후에는 인터넷 없이 동작해요."
-            case .waitingForCapture: return "열린 화면에서 'LiveSub'가 선택된 상태로 '방송 시작'을 누르면 소리 캡처가 시작돼요."
-            case .live: return "Safari로 가서 영상을 재생하세요. 자막 창은 끌어서 옮길 수 있어요."
+            case .idle: return L("영상 언어와 자막 언어를 고르고 시작을 누르세요.")
+            case .preparing: return L("음성 인식과 번역을 준비하고 있어요.")
+            case .needsLanguagePack: return L("처음 한 번만 받으면 이후에는 인터넷 없이 동작해요.")
+            case .waitingForCapture: return L("열린 화면에서 'LiveSub'가 선택된 상태로 '방송 시작'을 누르면 소리 캡처가 시작돼요.")
+            case .live: return L("Safari로 가서 영상을 재생하세요. 자막 창은 끌어서 옮길 수 있어요.")
             case .failed(let message): return message
             }
         }
@@ -79,10 +79,10 @@ final class LiveSession: ObservableObject {
             state = .needsLanguagePack
             return
         case .sameLanguage:
-            state = .failed("영상 언어와 자막 언어가 같아요. 자막 언어를 바꿔 주세요.")
+            state = .failed(L("영상 언어와 자막 언어가 같아요. 자막 언어를 바꿔 주세요."))
             return
         default:
-            state = .failed("이 언어 조합은 기기 번역에서 지원하지 않아요.")
+            state = .failed(L("이 언어 조합은 기기 번역에서 지원하지 않아요."))
             return
         }
         // 2)+3) 음성 인식 준비와 소리 캡처(방송) 화면을 동시에 진행.
@@ -91,7 +91,7 @@ final class LiveSession: ObservableObject {
         capture.appBecameActive()
         translation.clear()
         startedAt = Date()
-        capture.note("시작 누름")
+        capture.note(L("시작 누름"))
         let permissionReady = SFSpeechRecognizer.authorizationStatus() == .authorized
         if permissionReady && !capture.captureConnected {
             openCapture()
@@ -101,7 +101,7 @@ final class LiveSession: ObservableObject {
         // 준비하는 사이 사용자가 중단을 눌렀으면 여기서 멈춤
         guard state == .preparing || state == .waitingForCapture else { speech.stop(); return }
         guard speech.running else {
-            state = .failed(speech.status.replacingOccurrences(of: "오류: ", with: ""))
+            state = .failed(speech.status.replacingOccurrences(of: L("오류: "), with: ""))
             return
         }
         if capture.captureConnected {
@@ -114,7 +114,7 @@ final class LiveSession: ObservableObject {
     private var startedAt: Date?
     private func elapsed() -> String {
         guard let startedAt else { return "-" }
-        return String(format: "%.1f초", Date().timeIntervalSince(startedAt))
+        return String(format: L("%.1f초"), Date().timeIntervalSince(startedAt))
     }
 
     /// 실기기에서 검증된 ReplayKit 방송 경로를 사용 (iOS 27에서도 동작 확인).

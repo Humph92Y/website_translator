@@ -20,17 +20,17 @@ final class SpeechEngine: ObservableObject {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .japanese: return "일본어"
-            case .english: return "영어"
-            case .korean: return "한국어"
-            case .chinese: return "중국어"
+            case .japanese: return L("일본어")
+            case .english: return L("영어")
+            case .korean: return L("한국어")
+            case .chinese: return L("중국어")
             }
         }
     }
 
     @Published var language: Language = .japanese
     @Published private(set) var running = false
-    @Published private(set) var status = "대기 중"
+    @Published private(set) var status = L("대기 중")
     @Published private(set) var volatileText = ""
     @Published private(set) var finals: [Line] = []
     @Published private(set) var firstResultSeconds: Double?
@@ -63,20 +63,20 @@ final class SpeechEngine: ObservableObject {
 
         // 1) 기기 지원 확인 (Apple은 지원 기종 목록을 공개하지 않음 → 실행 시 확인)
         guard SpeechTranscriber.isAvailable else {
-            fail("이 기기는 SpeechTranscriber를 지원하지 않습니다 (DictationTranscriber 대체는 다음 단계에서 추가)")
+            fail(L("이 기기는 SpeechTranscriber를 지원하지 않습니다 (DictationTranscriber 대체는 다음 단계에서 추가)"))
             return
         }
         // 2) 음성 인식 권한
         let auth = await withCheckedContinuation { (c: CheckedContinuation<SFSpeechRecognizerAuthorizationStatus, Never>) in
             SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) }
         }
-        guard auth == .authorized else { fail("음성 인식 권한이 필요합니다 (설정 → LiveSubtitle)"); return }
+        guard auth == .authorized else { fail(L("음성 인식 권한이 필요합니다 (설정 → LiveSubtitle)")); return }
 
         // 3) 언어 확인
         let supported = await SpeechTranscriber.supportedLocales
         guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: language.rawValue)),
               supported.contains(where: { $0.identifier(.bcp47) == locale.identifier(.bcp47) }) else {
-            fail("\(language.title)는 이 기기의 SpeechTranscriber에서 지원되지 않습니다")
+            fail(L("%@는 이 기기의 SpeechTranscriber에서 지원되지 않습니다", language.title))
             return
         }
 
@@ -87,7 +87,7 @@ final class SpeechEngine: ObservableObject {
         do {
             // 4) 언어 모델 다운로드 (처음 한 번, 인터넷 필요)
             if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
-                status = "\(language.title) 인식 모델 다운로드 중… (처음 한 번)"
+                status = L("%@ 인식 모델 다운로드 중… (처음 한 번)", language.title)
                 try await request.downloadAndInstall()
             }
             // 5) 입력 형식 결정 + 예열
@@ -104,7 +104,7 @@ final class SpeechEngine: ObservableObject {
 
             analyzerTask = Task {
                 do { try await analyzer.start(inputSequence: stream) }
-                catch { await MainActor.run { self.fail("분석기 오류: \(error.localizedDescription)") } }
+                catch { await MainActor.run { self.fail(L("분석기 오류: %@", error.localizedDescription)) } }
             }
             resultsTask = Task {
                 do {
@@ -114,7 +114,7 @@ final class SpeechEngine: ObservableObject {
                         await MainActor.run { self.handle(text: text, isFinal: result.isFinal, audioEnd: end) }
                     }
                 } catch {
-                    await MainActor.run { self.fail("인식 결과 오류: \(error.localizedDescription)") }
+                    await MainActor.run { self.fail(L("인식 결과 오류: %@", error.localizedDescription)) }
                 }
             }
             meterTask = Task {
@@ -126,9 +126,9 @@ final class SpeechEngine: ObservableObject {
                     }
                 }
             }
-            status = "\(language.title) 인식 중 (\(Int(format.sampleRate)) Hz 입력)"
+            status = L("%@ 인식 중 (%ld Hz 입력)", language.title, Int(format.sampleRate))
         } catch {
-            fail("준비 실패: \(error.localizedDescription)")
+            fail(L("준비 실패: %@", error.localizedDescription))
         }
     }
 
@@ -143,7 +143,7 @@ final class SpeechEngine: ObservableObject {
         analyzerTask?.cancel(); analyzerTask = nil
         resultsTask?.cancel(); resultsTask = nil
         running = false
-        if !status.hasPrefix("오류") { status = "중지됨" }
+        if !status.hasPrefix(L("오류")) { status = L("중지됨") }
     }
 
     private func handle(text: String, isFinal: Bool, audioEnd: Double) {
@@ -183,7 +183,7 @@ final class SpeechEngine: ObservableObject {
     }
 
     private func fail(_ message: String) {
-        status = "오류: " + message
+        status = L("오류: ") + message
         stop()
     }
 

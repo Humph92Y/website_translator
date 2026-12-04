@@ -23,7 +23,7 @@ struct LiveView: View {
                     NavigationLink {
                         SubtitleStyleView(settings: settings)
                     } label: {
-                        Label("자막 모양 바꾸기", systemImage: "textformat.size")
+                        Label(L("자막 모양 바꾸기"), systemImage: "textformat.size")
                             .frame(maxWidth: .infinity)
                             .padding()
                             .background(.background, in: RoundedRectangle(cornerRadius: 16))
@@ -55,23 +55,43 @@ struct LiveView: View {
                 .frame(width: 64, height: 64)
                 .background(Theme.brand, in: RoundedRectangle(cornerRadius: 16))
             Text(AppInfo.name).font(.largeTitle.bold())
-            Text("영상 속 말을 실시간 번역 자막으로").font(.subheadline).foregroundStyle(.secondary)
+            Text(L("영상 속 말을 실시간 번역 자막으로")).font(.subheadline).foregroundStyle(.secondary)
         }
         .padding(.top, 12)
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .topTrailing) { appLanguageMenu }
+    }
+
+    /// 앱 화면 언어 (자막 언어와는 별개)
+    @AppStorage(AppLanguage.storageKey) private var appLanguage = AppLanguage.system.rawValue
+    private var appLanguageMenu: some View {
+        Menu {
+            Picker(L("앱 언어"), selection: $appLanguage) {
+                ForEach(AppLanguage.allCases) { Text($0.displayName).tag($0.rawValue) }
+            }
+        } label: {
+            Image(systemName: "globe")
+                .font(.title3)
+                .foregroundStyle(Theme.brandColor)
+                .padding(10)
+                .background(.background, in: Circle())
+        }
+        .disabled(session.isActive)
+        .accessibilityLabel(L("앱 언어"))
     }
 
     private var languageCard: some View {
         HStack(spacing: 12) {
-            languageMenu(title: "영상 언어") {
-                Picker("영상 언어", selection: $speech.language) {
+            languageMenu(title: L("영상 언어")) {
+                Picker(L("영상 언어"), selection: $speech.language) {
                     ForEach(SpeechEngine.Language.allCases) { Text($0.title).tag($0) }
                 }
             } value: { speech.language.title }
             Image(systemName: "arrow.right")
                 .font(.headline)
                 .foregroundStyle(.secondary)
-            languageMenu(title: "자막 언어") {
-                Picker("자막 언어", selection: $translation.target) {
+            languageMenu(title: L("자막 언어")) {
+                Picker(L("자막 언어"), selection: $translation.target) {
                     ForEach(TranslationEngine.Target.allCases) { Text($0.title).tag($0) }
                 }
             } value: { translation.target.title }
@@ -91,11 +111,11 @@ struct LiveView: View {
     private func refineCardContent(_ status: (available: Bool, reason: String)) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Toggle(isOn: $translation.refineEnabled) {
-                Label("AI로 번역 다듬기 (실험)", systemImage: "sparkles")
+                Label(L("AI로 번역 다듬기 (실험)"), systemImage: "sparkles")
             }
             .disabled(!status.available)
             .tint(Theme.brandColor)
-            Text(status.available ? "기기 안의 Apple Intelligence가 번역을 더 자연스럽게 고쳐요. 인터넷을 쓰지 않아요."
+            Text(status.available ? L("기기 안의 Apple Intelligence가 번역을 더 자연스럽게 고쳐요. 인터넷을 쓰지 않아요.")
                                   : status.reason)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -130,13 +150,13 @@ struct LiveView: View {
             VStack(spacing: 10) {
                 Image(systemName: session.isActive ? "stop.fill" : "play.fill")
                     .font(.system(size: 44, weight: .bold))
-                Text(session.isActive ? "중단" : "시작").font(.title2.bold())
+                Text(session.isActive ? L("중단") : L("시작")).font(.title2.bold())
                 if session.state == .live {
-                    Text("실행 중").font(.caption).opacity(0.85)
+                    Text(L("실행 중")).font(.caption).opacity(0.85)
                 } else if session.state == .waitingForCapture || session.state == .preparing {
                     HStack(spacing: 4) {
                         ProgressView().tint(.white).scaleEffect(0.7)
-                        Text("기다리는 중…").font(.caption)
+                        Text(L("기다리는 중…")).font(.caption)
                     }
                 }
             }
@@ -153,7 +173,7 @@ struct LiveView: View {
         .buttonStyle(.plain)
         .sensoryFeedback(.impact, trigger: session.isActive)
         .padding(.vertical, 6)
-        .accessibilityLabel(session.isActive ? "자막 중단" : "자막 시작")
+        .accessibilityLabel(session.isActive ? L("자막 중단") : L("자막 시작"))
     }
 
     private var statusCard: some View {
@@ -163,22 +183,22 @@ struct LiveView: View {
                 Text(session.state.title).font(session.state == .live ? .subheadline.weight(.semibold) : .headline)
                 Text(session.state.detail).font(.subheadline).foregroundStyle(.secondary)
                 if session.state == .needsLanguagePack {
-                    Button("언어 팩 받기") { translation.requestDownload() }
+                    Button(L("언어 팩 받기")) { translation.requestDownload() }
                         .buttonStyle(.borderedProminent)
                         .tint(Theme.brandColor)
                         .padding(.top, 4)
                 }
                 if session.state == .waitingForCapture, session.captureSlow {
-                    Text("방송 화면이 안 보이면 아래 버튼을 눌러 주세요. 'LiveSub'가 선택됐는지, '방송 시작'을 눌렀는지 확인해 주세요.")
+                    Text(L("방송 화면이 안 보이면 아래 버튼을 눌러 주세요. 'LiveSub'가 선택됐는지, '방송 시작'을 눌렀는지 확인해 주세요."))
                         .font(.caption)
                         .foregroundStyle(.orange)
-                    Button("방송 화면 다시 열기") { session.reopenCapturePicker() }
+                    Button(L("방송 화면 다시 열기")) { session.reopenCapturePicker() }
                         .buttonStyle(.borderedProminent)
                         .tint(Theme.brandColor)
                         .padding(.top, 4)
                 }
                 if session.state == .live, !pip.isActive {
-                    Button("자막 창 다시 띄우기") { pip.start() }
+                    Button(L("자막 창 다시 띄우기")) { pip.start() }
                         .buttonStyle(.bordered)
                         .padding(.top, 4)
                 }
@@ -201,7 +221,7 @@ struct LiveView: View {
     /// 자막 창 미리보기. 이 화면이 앱에 보여야 iOS가 자막 창(PiP)을 띄울 수 있습니다.
     private var previewCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("자막 미리보기").font(.caption).foregroundStyle(.secondary)
+            Text(L("자막 미리보기")).font(.caption).foregroundStyle(.secondary)
             SampleBufferLayerView(layer: pip.displayLayer)
                 .frame(height: 64)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -215,7 +235,7 @@ struct LiveView: View {
     }
 
     private var privacyNote: some View {
-        Label("소리, 대사, 자막은 모두 이 기기 안에서만 처리되고 저장되지 않아요.", systemImage: "lock.shield")
+        Label(L("소리, 대사, 자막은 모두 이 기기 안에서만 처리되고 저장되지 않아요."), systemImage: "lock.shield")
             .font(.footnote)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)

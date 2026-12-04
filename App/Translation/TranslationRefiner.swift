@@ -15,17 +15,17 @@ final class TranslationRefiner {
         switch model.availability {
         case .available:
             guard model.supportsLocale(Locale(identifier: targetCode)) else {
-                return (false, "기기 AI가 이 자막 언어를 지원하지 않아요")
+                return (false, L("기기 AI가 이 자막 언어를 지원하지 않아요"))
             }
-            return (true, "사용 가능")
+            return (true, L("사용 가능"))
         case .unavailable(.deviceNotEligible):
-            return (false, "이 기기는 Apple Intelligence를 지원하지 않아요")
+            return (false, L("이 기기는 Apple Intelligence를 지원하지 않아요"))
         case .unavailable(.appleIntelligenceNotEnabled):
-            return (false, "설정에서 Apple Intelligence를 켜면 쓸 수 있어요")
+            return (false, L("설정에서 Apple Intelligence를 켜면 쓸 수 있어요"))
         case .unavailable(.modelNotReady):
-            return (false, "기기 AI 모델을 내려받는 중이에요")
+            return (false, L("기기 AI 모델을 내려받는 중이에요"))
         case .unavailable:
-            return (false, "지금은 기기 AI를 쓸 수 없어요")
+            return (false, L("지금은 기기 AI를 쓸 수 없어요"))
         }
     }
 

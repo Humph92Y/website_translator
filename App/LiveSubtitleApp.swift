@@ -39,15 +39,20 @@ struct LiveSubtitleApp: App {
                                                          pip: pip, launcher: launcher))
     }
 
+    @AppStorage(AppLanguage.storageKey) private var appLanguage = AppLanguage.system.rawValue
+
     var body: some Scene {
         WindowGroup {
             TabView {
                 LiveView()
-                    .tabItem { Label("자막", systemImage: "captions.bubble.fill") }
+                    .tabItem { Label(L("자막"), systemImage: "captions.bubble.fill") }
                 ReportView()
-                    .tabItem { Label("리포트", systemImage: "chart.bar.doc.horizontal") }
+                    .tabItem { Label(L("리포트"), systemImage: "chart.bar.doc.horizontal") }
             }
             .tint(Theme.brandColor)
+            // 앱 언어를 바꾸면 화면 전체를 새 언어로 다시 그림
+            .id(appLanguage)
+            .environment(\.locale, Locale(identifier: AppLanguage.effectiveCode))
             .environmentObject(model)
             .environmentObject(speech)
             .environmentObject(translation)

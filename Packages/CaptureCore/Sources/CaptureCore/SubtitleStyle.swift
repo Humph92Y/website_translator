@@ -31,15 +31,22 @@ public struct SubtitleStyle: Codable, Equatable, Sendable {
     /// 배경 불투명도 0(투명) ~ 1(불투명)
     public var backgroundOpacity: Double { didSet { backgroundOpacity = min(1, max(0, backgroundOpacity)) } }
     public var position: Position
-    /// 최대 줄 수 (1~3)
+    /// 세로 화면 자막 창의 최대 줄 수 (1~4). 많을수록 창이 세로로 커짐
     public var maxLines: Int { didSet { maxLines = Self.clampLines(maxLines) } }
     public var alignment: Alignment
+    /// 가로 화면 자막 창의 줄 수 (1~3)
+    public var landscapeLines: Int { didSet { landscapeLines = Self.clampLandscapeLines(landscapeLines) } }
+    /// 가로 화면 자막 창의 가로:세로 비율 (4~16). 클수록 넓고 얇은 띠
+    public var landscapeAspect: Double { didSet { landscapeAspect = Self.clampAspect(landscapeAspect) } }
 
     public static let fontRange: ClosedRange<Double> = 14...48
+    public static let linesRange: ClosedRange<Int> = 1...4
+    public static let landscapeLinesRange: ClosedRange<Int> = 1...3
+    public static let aspectRange: ClosedRange<Double> = 4...16
 
     public init(fontSize: Double = 22, textColor: RGBA = .white, backgroundColor: RGBA = .black,
                 backgroundOpacity: Double = 0.6, position: Position = .bottom, maxLines: Int = 2,
-                alignment: Alignment = .center) {
+                alignment: Alignment = .center, landscapeLines: Int = 1, landscapeAspect: Double = 12) {
         self.fontSize = Self.clampFont(fontSize)
         self.textColor = textColor
         self.backgroundColor = backgroundColor
@@ -47,6 +54,8 @@ public struct SubtitleStyle: Codable, Equatable, Sendable {
         self.position = position
         self.maxLines = Self.clampLines(maxLines)
         self.alignment = alignment
+        self.landscapeLines = Self.clampLandscapeLines(landscapeLines)
+        self.landscapeAspect = Self.clampAspect(landscapeAspect)
     }
 
     /// 예전 버전에서 저장한 설정(새 항목 없음)도 읽을 수 있게 직접 해석
@@ -59,7 +68,9 @@ public struct SubtitleStyle: Codable, Equatable, Sendable {
                   backgroundOpacity: try c.decodeIfPresent(Double.self, forKey: .backgroundOpacity) ?? base.backgroundOpacity,
                   position: try c.decodeIfPresent(Position.self, forKey: .position) ?? base.position,
                   maxLines: try c.decodeIfPresent(Int.self, forKey: .maxLines) ?? base.maxLines,
-                  alignment: try c.decodeIfPresent(Alignment.self, forKey: .alignment) ?? base.alignment)
+                  alignment: try c.decodeIfPresent(Alignment.self, forKey: .alignment) ?? base.alignment,
+                  landscapeLines: try c.decodeIfPresent(Int.self, forKey: .landscapeLines) ?? base.landscapeLines,
+                  landscapeAspect: try c.decodeIfPresent(Double.self, forKey: .landscapeAspect) ?? base.landscapeAspect)
     }
 
     /// Apple 실시간 자막 느낌: 어두운 회색 배경, 흰 글씨, 왼쪽 정렬, 최대 3줄 (기본값)
@@ -74,6 +85,26 @@ public struct SubtitleStyle: Codable, Equatable, Sendable {
 
     public static let `default` = liveCaptions
 
-    private static func clampLines(_ v: Int) -> Int { min(3, max(1, v)) }
+    /// 창 크기 항목(줄 수·비율)은 빼고 겉모양(색·글자·정렬)만 같은지 — 프리셋 체크 표시용
+    public func sameLook(as other: SubtitleStyle) -> Bool {
+        var a = self, b = other
+        a.maxLines = 1; b.maxLines = 1
+        a.landscapeLines = 1; b.landscapeLines = 1
+        a.landscapeAspect = 12; b.landscapeAspect = 12
+        return a == b
+    }
+
+    /// 겉모양은 프리셋으로 바꾸고, 사용자가 맞춘 창 크기(줄 수·비율)는 유지
+    public func applyingLook(of preset: SubtitleStyle) -> SubtitleStyle {
+        var out = preset
+        out.maxLines = maxLines
+        out.landscapeLines = landscapeLines
+        out.landscapeAspect = landscapeAspect
+        return out
+    }
+
+    private static func clampLines(_ v: Int) -> Int { min(linesRange.upperBound, max(linesRange.lowerBound, v)) }
+    private static func clampLandscapeLines(_ v: Int) -> Int { min(landscapeLinesRange.upperBound, max(landscapeLinesRange.lowerBound, v)) }
+    private static func clampAspect(_ v: Double) -> Double { min(aspectRange.upperBound, max(aspectRange.lowerBound, v)) }
     private static func clampFont(_ v: Double) -> Double { min(fontRange.upperBound, max(fontRange.lowerBound, v)) }
 }

@@ -13,10 +13,10 @@ final class TranslationEngine: ObservableObject {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .korean: return "한국어"
-            case .english: return "영어"
-            case .japanese: return "일본어"
-            case .chinese: return "중국어"
+            case .korean: return L("한국어")
+            case .english: return L("영어")
+            case .japanese: return L("일본어")
+            case .chinese: return L("중국어")
             }
         }
         var englishName: String {
@@ -33,12 +33,12 @@ final class TranslationEngine: ObservableObject {
         case unknown, checking, installed, needsDownload, unsupported, sameLanguage
         var text: String {
             switch self {
-            case .unknown: return "확인 전"
-            case .checking: return "확인 중…"
-            case .installed: return "언어 팩 준비됨 ✅"
-            case .needsDownload: return "언어 팩 다운로드 필요"
-            case .unsupported: return "이 언어 조합은 지원되지 않음"
-            case .sameLanguage: return "영상 언어와 자막 언어가 같음"
+            case .unknown: return L("확인 전")
+            case .checking: return L("확인 중…")
+            case .installed: return L("언어 팩 준비됨 ✅")
+            case .needsDownload: return L("언어 팩 다운로드 필요")
+            case .unsupported: return L("이 언어 조합은 지원되지 않음")
+            case .sameLanguage: return L("영상 언어와 자막 언어가 같음")
             }
         }
     }

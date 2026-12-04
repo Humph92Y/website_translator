@@ -73,7 +73,7 @@ final class SubtitlePiPController: NSObject, ObservableObject {
     func setUp() {
         guard pip == nil else { return }
         guard AVPictureInPictureController.isPictureInPictureSupported() else {
-            lastError = "이 기기는 PiP(화면 속 화면)를 지원하지 않습니다"
+            lastError = L("이 기기는 PiP(화면 속 화면)를 지원하지 않습니다")
             return
         }
         activateAudioSession()
@@ -137,7 +137,7 @@ final class SubtitlePiPController: NSObject, ObservableObject {
             try session.setCategory(.playback, mode: .moviePlayback, options: [.mixWithOthers])
             try session.setActive(true)
         } catch {
-            lastError = "오디오 세션 설정 실패: \(error.localizedDescription)"
+            lastError = L("오디오 세션 설정 실패: %@", error.localizedDescription)
         }
     }
 
@@ -160,15 +160,16 @@ final class SubtitlePiPController: NSObject, ObservableObject {
         let font = UIFont.systemFont(ofSize: fontSize, weight: .semibold)
         let lineHeight = font.lineHeight * 1.15
         let padding = fontSize * 0.5
-        // 가로 영상: 한 줄짜리 넓고 얇은 창 (화면 양옆으로 길게 보이도록 가로세로 비율 약 12:1 — iOS가 PiP 최대 크기를 제한하므로 더 넓은 비율로 폭을 최대한 확보)
-        let maxLines = wide ? 1 : CGFloat(style.maxLines)
+        // 가로 영상: 넓고 얇은 띠 모양 창. 줄 수와 가로:세로 비율은 사용자가 설정(기본 1줄, 12:1).
+        // iOS가 PiP 최대 크기를 제한하므로, 비율이 넓을수록 화면 폭을 더 쓰고 낮을수록 창이 커 보임.
+        let maxLines = CGFloat(wide ? style.landscapeLines : style.maxLines)
         let canvasHeight = ceil(lineHeight * maxLines + padding * 1.2)
-        let width = wide ? max(canvasWidth, ceil(canvasHeight * 12)) : canvasWidth
+        let width = wide ? min(4096, max(canvasWidth, ceil(canvasHeight * CGFloat(style.landscapeAspect)))) : canvasWidth
         let canvas = CGSize(width: width, height: canvasHeight)
         height = canvas.height
 
         let paragraph = NSMutableParagraphStyle()
-        paragraph.alignment = (style.alignment == .center || wide) ? .center : .left
+        paragraph.alignment = (style.alignment == .center || (wide && style.landscapeLines == 1)) ? .center : .left
         paragraph.lineBreakMode = .byWordWrapping
         paragraph.lineSpacing = lineHeight - font.lineHeight
         let base = style.textColor.uiColor
@@ -284,7 +285,7 @@ extension SubtitlePiPController: AVPictureInPictureControllerDelegate {
 
     func pictureInPictureController(_ controller: AVPictureInPictureController,
                                     failedToStartPictureInPictureWithError error: Error) {
-        DispatchQueue.main.async { self.lastError = "PiP 시작 실패: \(error.localizedDescription)" }
+        DispatchQueue.main.async { self.lastError = L("PiP 시작 실패: %@", error.localizedDescription) }
     }
 }
 
@@ -313,9 +314,9 @@ enum SubtitleWindowShape: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .auto: return "자동"
-        case .portrait: return "세로 보기"
-        case .landscape: return "가로 보기"
+        case .auto: return L("자동")
+        case .portrait: return L("세로 보기")
+        case .landscape: return L("가로 보기")
         }
     }
 }

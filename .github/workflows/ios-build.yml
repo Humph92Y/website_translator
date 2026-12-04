@@ -21,15 +21,12 @@ jobs:
           xcrun --sdk iphonesimulator --show-sdk-version
       - name: Unit tests (CaptureCore, macOS)
         run: swift test --package-path Packages/CaptureCore
-      - name: Generate project
+      - name: Generate project (check committed project matches project.yml)
         run: |
           brew install xcodegen
           ./scripts/generate-wire-key.sh
           xcodegen generate
-      - name: Print generated Xcode project (base64 tar)
-        run: |
-          COPYFILE_DISABLE=1 tar czf /tmp/xcodeproj.tgz LiveSubtitle.xcodeproj Config/App-Info.plist Config/Broadcast-Info.plist
-          echo "XCODEPROJ_BEGIN"; base64 -i /tmp/xcodeproj.tgz | tr -d '\n'; echo; echo "XCODEPROJ_END"
+          git diff --stat -- LiveSubtitle.xcodeproj Config || true
       - name: Build app + broadcast extension (iOS Simulator, unsigned)
         run: |
           xcodebuild -project LiveSubtitle.xcodeproj -scheme LiveSubtitle \

@@ -1,6 +1,4 @@
 # Xcode
-*.xcodeproj/
-*.xcworkspace/
 xcuserdata/
 DerivedData/
 build/
@@ -9,5 +7,3 @@ build/
 # 빌드마다 생성하는 비밀 키
 Shared/WireKey.swift
 .DS_Store
-# XcodeGen이 생성하는 Info.plist
-Config/*.plist

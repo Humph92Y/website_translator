@@ -11,19 +11,6 @@
 1. `⌘ + Space`를 누르고 "터미널"을 입력해 실행합니다.
 2. 아래 줄을 **한 줄씩** 복사해서 붙여 넣고 Enter를 누릅니다.
 
-Homebrew 설치(Mac용 무료 프로그램 설치 도구, 이미 있으면 건너뜀). 설치 중에 Mac 로그인 비밀번호를 물으면 입력합니다(입력해도 화면에는 안 보이는 것이 정상입니다).
-```sh
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-```
-```sh
-echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile && eval "$(/opt/homebrew/bin/brew shellenv)"
-```
-
-프로젝트 생성 도구 설치:
-```sh
-brew install xcodegen
-```
-
 프로젝트 내려받기 (아직 검토 중인 PR 브랜치를 받습니다. PR이 병합되면 `-b ...` 부분 없이 받아도 됩니다):
 ```sh
 cd ~/Desktop && git clone -b claude/project-thread-mw01d2 https://github.com/Humph92Y/website_translator.git && cd website_translator
@@ -31,13 +18,16 @@ cd ~/Desktop && git clone -b claude/project-thread-mw01d2 https://github.com/Hum
 
 앱 고유 이름 정하기 — 아래 `myname`을 **영어 소문자로 된 본인만의 단어**(예: 이름 영문)로 바꿔서 실행합니다.
 ```sh
-sed -i '' 's/com\.example/com.myname/g' project.yml
+sed -i '' 's/com\.example/com.myname/g' LiveSubtitle.xcodeproj/project.pbxproj project.yml
 ```
 
-Xcode 프로젝트 만들고 열기:
+인증 키 만들고 Xcode로 열기:
 ```sh
-./scripts/generate-wire-key.sh && xcodegen generate && open LiveSubtitle.xcodeproj
+./scripts/generate-wire-key.sh && open LiveSubtitle.xcodeproj
 ```
+
+> Homebrew·XcodeGen은 필요 없습니다(인텔 Mac 포함). Xcode 프로젝트 파일이 저장소에 들어 있습니다.
+> 개발자가 `project.yml`을 바꾼 경우에만 XcodeGen으로 다시 생성합니다.
 
 ## 3단계. Xcode에서 서명 설정 (한 번만)
 1. 왼쪽 맨 위 파란 아이콘 **LiveSubtitle**을 클릭합니다.
@@ -69,4 +59,4 @@ Xcode 프로젝트 만들고 열기:
 
 ## 막히면
 - 오류 문구나 화면을 그대로 캡처해서 보내 주세요. 고쳐서 다시 안내해 드립니다.
-- 나중에 코드가 업데이트되면 터미널에서: `cd ~/Desktop/website_translator && git pull && xcodegen generate` 후 Xcode에서 ▶︎.
+- 나중에 코드가 업데이트되면 터미널에서: `cd ~/Desktop/website_translator && git stash && git pull && git stash pop` 후 Xcode에서 ▶︎.

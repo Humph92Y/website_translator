@@ -17,7 +17,7 @@ iPhone·iPad의 Safari에서 **자막 없는 영상**(예: 일본어 영화)을 
 |---|---|
 | iPhone / iPad | iOS / iPadOS **26.0 이상** (iOS 27 이상이면 ScreenCaptureKit 경로도 테스트 가능) |
 | 빌드용 컴퓨터 | Mac + Xcode 26 이상 (iOS 27 경로 포함 빌드는 Xcode 27) |
-| 도구 | [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`) |
+| 도구 | 추가 도구 불필요 (Xcode 프로젝트 포함). 개발자가 `project.yml`을 수정할 때만 [XcodeGen](https://github.com/yonaskolb/XcodeGen) |
 | 계정 | Apple ID (무료 계정 가능, 단 7일마다 재설치) |
 
 ## 설치 및 빌드 (Mac에서)
@@ -28,7 +28,6 @@ iPhone·iPad의 Safari에서 **자막 없는 영상**(예: 일본어 영화)을 
 git clone https://github.com/Humph92Y/website_translator.git
 cd website_translator
 ./scripts/generate-wire-key.sh   # 앱↔확장 로컬 연결 키 생성 (최초 1회)
-xcodegen generate                 # LiveSubtitle.xcodeproj 생성
 open LiveSubtitle.xcodeproj
 ```
 

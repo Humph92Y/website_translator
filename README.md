@@ -22,6 +22,8 @@ iPhone·iPad의 Safari에서 **자막 없는 영상**(예: 일본어 영화)을 
 
 ## 설치 및 빌드 (Mac에서)
 
+처음이라면 단계별 안내 [docs/INSTALL_MAC.md](docs/INSTALL_MAC.md)를 따라 하세요.
+
 ```sh
 git clone https://github.com/Humph92Y/website_translator.git
 cd website_translator

@@ -27,12 +27,13 @@
 
 ### 성공한 테스트
 - `project.yml`, 워크플로 YAML 문법 검사 (Linux, Python yaml) — 통과.
-- CaptureCore 단위 테스트, 앱/확장 컴파일: **GitHub Actions macOS 결과 대기 중** (PR에서 확인 후 이 문서 갱신).
+- GitHub Actions macOS (Xcode 26.6, iOS SDK 26.5), 2026-12-04: CaptureCore 단위 테스트 10개 통과, 앱 + 방송 확장 빌드 성공(Simulator SDK, Device SDK, 서명 없음). [실행 기록](https://github.com/Humph92Y/website_translator/actions/runs/47365043222)
+- 주의: CI의 SDK가 iOS 26.5라서 iOS 27 ScreenCaptureKit 코드는 Xcode 27에서 따로 컴파일 확인이 필요합니다.
 
 ### 실패한 테스트
 - 없음 (실기기 테스트는 아직 수행하지 않음).
 
 ### 다음 단계
-1. CI 컴파일 결과 확인 및 오류 수정.
+1. Mac 설치 안내 작성 → [docs/INSTALL_MAC.md](docs/INSTALL_MAC.md).
 2. **실기기 Phase 1 테스트** (Mac + iPhone 필요) → TEST_REPORT.md 기록.
 3. Phase 1 통과 시 Phase 2: SpeechAnalyzer 일본어 인식 연결 (`App/Speech/`).

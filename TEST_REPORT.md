@@ -7,7 +7,7 @@
 | 항목 | 값 |
 |---|---|
 | 개발 환경 | 클라우드 Linux (Xcode 없음) |
-| 컴파일 확인 | GitHub Actions `macos-latest` — 결과 대기 |
+| 컴파일 확인 | GitHub Actions `macos-latest`, Xcode 26.6 / iOS SDK 26.5 |
 | 테스트 기기 / iOS 버전 | 미정 (필요: iPhone, iOS 26 이상 / iOS 27 권장) |
 
 ## 자동 테스트
@@ -15,8 +15,8 @@
 | 테스트 | 환경 | 결과 |
 |---|---|---|
 | YAML 문법 (`project.yml`, 워크플로) | Linux | ✅ 통과 (2026-12-04) |
-| CaptureCore 단위 테스트 10개 (음량, 끊김, 전송 프레임, 대기열, 통계) | macOS CI | ⏳ 대기 |
-| 앱 + 방송 확장 컴파일 (Simulator SDK / Device SDK) | macOS CI | ⏳ 대기 |
+| CaptureCore 단위 테스트 10개 (음량, 끊김, 전송 프레임, 대기열, 통계) | macOS CI | ✅ 10/10 통과 (2026-12-04) |
+| 앱 + 방송 확장 컴파일 (Simulator SDK / Device SDK) | macOS CI | ✅ 성공 (iOS SDK 26.5 기준. Xcode 27 컴파일은 미확인) |
 
 ## Phase 1 실기기 테스트 (미실시)
 

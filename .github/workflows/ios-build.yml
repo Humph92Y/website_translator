@@ -15,8 +15,13 @@ jobs:
       - name: Select newest Xcode
         run: |
           ls -d /Applications/Xcode*.app || true
-          XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
-          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE"; fi
+          # 가장 최신 Xcode 중 iOS 플랫폼(기기+시뮬레이터)이 설치된 것을 고름
+          # (러너 이미지에 iOS 플랫폼 없이 설치된 최신 Xcode가 섞여 있으면 빌드가 실패함)
+          for X in $(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -rV); do
+            if DEVELOPER_DIR="$X/Contents/Developer" xcodebuild -showsdks 2>/dev/null | grep -q "iphonesimulator"; then
+              sudo xcode-select -s "$X"; break
+            fi
+          done
           xcodebuild -version
           xcrun --sdk iphonesimulator --show-sdk-version
       - name: Unit tests (CaptureCore, macOS)
@@ -32,13 +37,19 @@ jobs:
           echo "XCODEPROJ_BEGIN"; base64 -i /tmp/xcodeproj.tgz | tr -d '\n'; echo; echo "XCODEPROJ_END"
       - name: Build app + broadcast extension (iOS Simulator, unsigned)
         run: |
+          set +e
           xcodebuild -project LiveSubtitle.xcodeproj -scheme LiveSubtitle \
             -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build | tail -80
-          exit ${PIPESTATUS[0]}
+            CODE_SIGNING_ALLOWED=NO build > /tmp/build.log 2>&1; rc=$?
+          grep -E "error:|warning: .*deprecated" /tmp/build.log | sort -u | head -50 || true
+          tail -40 /tmp/build.log
+          exit $rc
       - name: Build for device SDK (unsigned)
         run: |
+          set +e
           xcodebuild -project LiveSubtitle.xcodeproj -scheme LiveSubtitle \
             -destination 'generic/platform=iOS' \
-            CODE_SIGNING_ALLOWED=NO build | tail -80
-          exit ${PIPESTATUS[0]}
+            CODE_SIGNING_ALLOWED=NO build > /tmp/build.log 2>&1; rc=$?
+          grep -E "error:|warning: .*deprecated" /tmp/build.log | sort -u | head -50 || true
+          tail -40 /tmp/build.log
+          exit $rc

@@ -5,6 +5,7 @@ import CaptureCore
 struct CaptureDashboardView: View {
     @EnvironmentObject var model: CaptureDashboardModel
     @EnvironmentObject var speech: SpeechEngine
+    @EnvironmentObject var translation: TranslationEngine
 
     var body: some View {
         NavigationStack {
@@ -29,6 +30,7 @@ struct CaptureDashboardView: View {
                 }
 
                 SpeechSection(speech: speech)
+                TranslationSection(translation: translation, speech: speech)
 
                 Section("2. 판정") {
                     verdictRow("앱 오디오 버퍼 수신", ok: (model.stats?.appAudioBuffers ?? 0) > 0)

@@ -40,6 +40,8 @@ final class SpeechEngine: ObservableObject {
     @Published private(set) var fedSeconds: Double = 0
 
     let feeder = AnalyzerFeeder()
+    /// 확정 문장이 나올 때마다 호출 (Phase 3 번역으로 전달)
+    var onFinal: ((String) -> Void)?
     private var analyzer: SpeechAnalyzer?
     private var analyzerTask: Task<Void, Never>?
     private var resultsTask: Task<Void, Never>?
@@ -146,6 +148,7 @@ final class SpeechEngine: ObservableObject {
         averageLagSeconds = lagSum / Double(finalCount)
         maxLagSeconds = max(maxLagSeconds, lag)
         finals.insert(Line(text: trimmed, audioEnd: audioEnd, lagSeconds: lag), at: 0)
+        onFinal?(trimmed)
         if finals.count > 12 { finals.removeLast() }  // 전체 대본은 저장하지 않음
     }
 

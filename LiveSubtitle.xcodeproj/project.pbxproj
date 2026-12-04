@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		0D4417BFAB27D1EB53AF967C /* CaptureCore in Frameworks */ = {isa = PBXBuildFile; productRef = 9369BA272A0D7B19509C884B /* CaptureCore */; };
 		0F28C6FD2B5B5B715E52E6F1 /* CaptureCore in Frameworks */ = {isa = PBXBuildFile; productRef = 2C69274481EC1191A786C435 /* CaptureCore */; };
+		169A731DC2BF2417DCEC109D /* AppLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 579223754D7B62AA8DBB17AA /* AppLanguage.swift */; };
 		25779ADA05F80042EC6CA7A6 /* LiveSubtitleApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9570213F749310DB9F2C13A6 /* LiveSubtitleApp.swift */; };
 		29ACF7B06DDC27107C7AA361 /* MemoryFootprint.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE6CF78966E5E56DB959064F /* MemoryFootprint.swift */; };
 		3536C10EB997ECA37636473B /* LiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D1D6E9FA4DB6FB647D0D1DC /* LiveView.swift */; };
@@ -71,6 +72,7 @@
 		20B9736EAA8CBF9D54A76D45 /* SpeechEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechEngine.swift; sourceTree = "<group>"; };
 		24754B3D599648F7FB23618E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		3F11900FB78EF7D53DAE812B /* ScreenCaptureKitAudioSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCaptureKitAudioSource.swift; sourceTree = "<group>"; };
+		579223754D7B62AA8DBB17AA /* AppLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLanguage.swift; sourceTree = "<group>"; };
 		5CB31A5985597B51D4539386 /* SampleHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleHandler.swift; sourceTree = "<group>"; };
 		628F684E31D4C9EEA6B199E5 /* SubtitleSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubtitleSettings.swift; sourceTree = "<group>"; };
 		7D1D6E9FA4DB6FB647D0D1DC /* LiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveView.swift; sourceTree = "<group>"; };
@@ -127,6 +129,14 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		15263E08C52D2C308EC8C37B /* Localization */ = {
+			isa = PBXGroup;
+			children = (
+				579223754D7B62AA8DBB17AA /* AppLanguage.swift */,
+			);
+			path = Localization;
+			sourceTree = "<group>";
+		};
 		19004F98F490243F2F44CB91 /* Speech */ = {
 			isa = PBXGroup;
 			children = (
@@ -174,6 +184,7 @@
 				7D759A1309004626C57DB366 /* PrivacyInfo.xcprivacy */,
 				3F11900FB78EF7D53DAE812B /* ScreenCaptureKitAudioSource.swift */,
 				3E19834022AEA8E30D58AAAF /* Live */,
+				15263E08C52D2C308EC8C37B /* Localization */,
 				36F28D56FEC548A13A56235D /* Report */,
 				19004F98F490243F2F44CB91 /* Speech */,
 				F56A664F124BCB4492329A1A /* Subtitle */,
@@ -361,6 +372,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				79C13E0C852D4AED3DB3D7FC /* AnalyzerFeeder.swift in Sources */,
+				169A731DC2BF2417DCEC109D /* AppLanguage.swift in Sources */,
 				F3AA5C211379427122844454 /* AudioSampleConverter.swift in Sources */,
 				45D37BBD1A8DC1374489A57B /* BroadcastPickerView.swift in Sources */,
 				9033FB57BAEAC9C2CDD5B8D7 /* CaptureDashboardModel.swift in Sources */,

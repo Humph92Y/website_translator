@@ -19,6 +19,14 @@ final class TranslationEngine: ObservableObject {
             case .chinese: return "중국어"
             }
         }
+        var englishName: String {
+            switch self {
+            case .korean: return "Korean"
+            case .english: return "English"
+            case .japanese: return "Japanese"
+            case .chinese: return "Simplified Chinese"
+            }
+        }
     }
 
     enum PackState: Equatable {
@@ -51,8 +59,18 @@ final class TranslationEngine: ObservableObject {
     /// 지금 화면(PiP)에 띄울 자막 한 덩어리
     @Published private(set) var currentSubtitle = ""
     @Published private(set) var previewCount = 0
+    /// 실험 기능: 기기 내 AI로 확정 번역 다듬기
+    @Published var refineEnabled = UserDefaults.standard.bool(forKey: "refineEnabled") {
+        didSet { UserDefaults.standard.set(refineEnabled, forKey: "refineEnabled") }
+    }
+    @Published private(set) var refinedCount = 0
+    private let refiner = TranslationRefiner()
     /// 자막이 바뀔 때마다 호출 (PiP 창은 앱이 뒤에 있어도 갱신돼야 하므로 SwiftUI 대신 콜백 사용)
-    var onSubtitle: ((String) -> Void)?
+    /// 줄 목록: 앞쪽은 이미 확정된 이전 문장들, 마지막은 지금 말하는 문장
+    var onSubtitle: (([String]) -> Void)?
+    /// 실시간 자막처럼 위로 밀려 올라가는 이전 문장들 (최대 3개, 화면 표시용으로만 보관)
+    private var committed: [String] = []
+    private var live = ""
     /// SwiftUI `.translationTask`에 넘겨 언어 팩 다운로드 동의 화면을 띄우는 설정
     @Published var downloadConfiguration: TranslationSession.Configuration?
 
@@ -72,7 +90,7 @@ final class TranslationEngine: ObservableObject {
     /// 임시 문장 미리 번역 최소 간격(초)
     private let previewInterval: TimeInterval = 0.7
     /// 자막을 지우기까지 대기 시간(초) — 새 말이 없으면 화면을 비움
-    private let holdSeconds: UInt64 = 5
+    private let holdSeconds: UInt64 = 6
 
     private var sourceLanguage: Locale.Language { Locale.Language(identifier: sourceCode) }
     private var targetLanguage: Locale.Language { Locale.Language(identifier: target.rawValue) }
@@ -123,7 +141,8 @@ final class TranslationEngine: ObservableObject {
 
     func clear() {
         pendingPreview = nil; lastPreviewSource = ""; previewCount = 0
-        setSubtitle("")
+        committed.removeAll(); live = ""
+        publishCaption()
         queue.removeAll(); lines.removeAll(); averageMS = nil; skipped = 0; totalMS = 0; count = 0
         lastTranslatedSource = ""; lastError = nil
     }
@@ -148,7 +167,8 @@ final class TranslationEngine: ObservableObject {
                     self.count += 1; self.totalMS += ms; self.averageMS = self.totalMS / Double(self.count)
                     self.lines.insert(Line(source: text, translated: response.targetText, milliseconds: ms), at: 0)
                     if self.lines.count > 12 { self.lines.removeLast() } // 화면 표시용으로만 잠깐 보관
-                    self.setSubtitle(response.targetText)
+                    self.commit(response.targetText)
+                    self.refineInBackground(source: text, draft: response.targetText)
                 } catch {
                     self.lastError = error.localizedDescription
                     self.session = nil
@@ -178,24 +198,54 @@ final class TranslationEngine: ObservableObject {
             if let response = try? await session.translate(text),
                generation == self.finalGeneration {   // 그사이 확정 문장이 오면 미리 번역은 버림
                 self.previewCount += 1
-                self.setSubtitle(response.targetText)
+                self.live = response.targetText
+                self.publishCaption()
             }
             self.busy = false
             self.pump()
         }
     }
 
-    private func setSubtitle(_ text: String) {
-        currentSubtitle = text
-        onSubtitle?(text)
+    /// 확정 번역: 지금 줄을 확정 문장으로 바꾸고, 이전 문장들은 위로 밀어 올림
+    private func commit(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        live = ""
+        if !trimmed.isEmpty {
+            committed.append(trimmed)
+            if committed.count > 3 { committed.removeFirst(committed.count - 3) }
+        }
+        publishCaption()
+    }
+
+    /// 확정 번역을 먼저 보여 준 뒤, 기기 AI가 다듬은 문장이 오면 같은 줄을 조용히 바꿔 끼움
+    private func refineInBackground(source: String, draft: String) {
+        guard refineEnabled, TranslationRefiner.status(targetCode: target.rawValue).available else { return }
+        let previous = Array(committed.dropLast())
+        let targetName = target.englishName
+        Task {
+            guard let better = await refiner.refine(source: source, draft: draft, previous: previous, targetName: targetName),
+                  better != draft,
+                  let index = self.committed.lastIndex(of: draft) else { return }
+            self.committed[index] = better
+            self.refinedCount += 1
+            self.publishCaption()
+        }
+    }
+
+    private func publishCaption() {
+        var lines = committed
+        if !live.isEmpty { lines.append(live) }
+        currentSubtitle = lines.joined(separator: "\n")
+        onSubtitle?(lines)
         clearTask?.cancel()
-        guard !text.isEmpty else { return }
+        guard !lines.isEmpty else { return }
         let hold = holdSeconds
         clearTask = Task {
             try? await Task.sleep(nanoseconds: hold * 1_000_000_000)
             guard !Task.isCancelled else { return }
+            self.committed.removeAll(); self.live = ""
             self.currentSubtitle = ""
-            self.onSubtitle?("")
+            self.onSubtitle?([])
         }
     }
 

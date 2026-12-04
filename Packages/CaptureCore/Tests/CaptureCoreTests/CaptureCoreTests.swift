@@ -107,9 +107,17 @@ final class SubtitleStyleTests: XCTestCase {
         s.fontSize = 100; s.backgroundOpacity = -1; s.maxLines = 5
         XCTAssertEqual(s.fontSize, SubtitleStyle.fontRange.upperBound)
         XCTAssertEqual(s.backgroundOpacity, 0)
-        XCTAssertEqual(s.maxLines, 2)
+        XCTAssertEqual(s.maxLines, 3)
         let data = try JSONEncoder().encode(s)
         XCTAssertEqual(try JSONDecoder().decode(SubtitleStyle.self, from: data), s)
+    }
+
+    func testDecodesOlderSavedStyleWithoutNewKeys() throws {
+        let old = #"{"fontSize":30,"textColor":{"r":1,"g":1,"b":0,"a":1},"backgroundColor":{"r":0,"g":0,"b":0,"a":1},"backgroundOpacity":0.5,"position":"top","maxLines":2}"#
+        let s = try JSONDecoder().decode(SubtitleStyle.self, from: Data(old.utf8))
+        XCTAssertEqual(s.fontSize, 30)
+        XCTAssertEqual(s.position, .top)
+        XCTAssertEqual(s.alignment, SubtitleStyle.liveCaptions.alignment)
     }
 }
 

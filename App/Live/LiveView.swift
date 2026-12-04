@@ -16,6 +16,7 @@ struct LiveView: View {
                 VStack(spacing: 20) {
                     header
                     languageCard
+                    refineCard
                     startButton
                     statusCard
                     previewCard
@@ -77,6 +78,24 @@ struct LiveView: View {
         }
         .disabled(session.isActive)
         .opacity(session.isActive ? 0.6 : 1)
+    }
+
+    /// 실험 기능: 기기 내 AI로 번역 다듬기 (Apple Intelligence 지원 기기만)
+    private var refineCard: some View {
+        let status = TranslationRefiner.status(targetCode: translation.target.rawValue)
+        return VStack(alignment: .leading, spacing: 4) {
+            Toggle(isOn: $translation.refineEnabled) {
+                Label("AI로 번역 다듬기 (실험)", systemImage: "sparkles")
+            }
+            .disabled(!status.available)
+            .tint(Theme.brandColor)
+            Text(status.available ? "기기 안의 Apple Intelligence가 번역을 더 자연스럽게 고쳐요. 인터넷을 쓰지 않아요."
+                                  : status.reason)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding()
+        .background(.background, in: RoundedRectangle(cornerRadius: 16))
     }
 
     private func languageMenu<Content: View>(title: String, @ViewBuilder content: () -> Content,

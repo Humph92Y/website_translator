@@ -23,7 +23,7 @@ final class SubtitlePiPController: NSObject, ObservableObject {
     private var pip: AVPictureInPictureController?
     private var possibleObservation: NSKeyValueObservation?
     private var style = SubtitleStyle.default
-    private var text = ""
+    private var lines: [String] = []
     private var canvasHeight: CGFloat = 360
     /// 말이 없을 때 보여줄 표시 (사용자 요청: 안내 문구 대신 점만)
     private let placeholder = "…"
@@ -113,10 +113,11 @@ final class SubtitlePiPController: NSObject, ObservableObject {
         pip?.stopPictureInPicture()
     }
 
-    func update(text newText: String) {
+    /// 자막 줄 갱신: 앞쪽 줄은 이전 문장(흐리게), 마지막 줄은 지금 말하는 문장
+    func update(lines newLines: [String]) {
         DispatchQueue.main.async {
-            guard newText != self.text else { return }   // 같은 내용이면 다시 그리지 않음(배터리 절약)
-            self.text = newText
+            guard newLines != self.lines else { return }   // 같은 내용이면 다시 그리지 않음(배터리 절약)
+            self.lines = newLines
             self.render()
         }
     }
@@ -143,54 +144,67 @@ final class SubtitlePiPController: NSObject, ObservableObject {
     // MARK: - 그리기
 
     private func render() {
-        let shown = text.isEmpty ? placeholder : text
-        let isPlaceholder = text.isEmpty
-        guard let image = Self.drawSubtitle(shown, style: style, dim: isPlaceholder, wide: wide, height: &canvasHeight),
+        let isPlaceholder = lines.isEmpty
+        guard let image = Self.drawSubtitle(lines: isPlaceholder ? [placeholder] : lines, style: style,
+                                            dim: isPlaceholder, wide: wide, height: &canvasHeight),
               let buffer = Self.sampleBuffer(from: image) else { return }
         let renderer = displayLayer.sampleBufferRenderer   // iOS 18+ 권장 방식
         if renderer.status == .failed { renderer.flush() }
         renderer.enqueue(buffer)
     }
 
-    /// 자막 글자를 그림으로 만듭니다. 길면 마지막 줄들(최대 maxLines)만 남깁니다.
-    static func drawSubtitle(_ text: String, style: SubtitleStyle, dim: Bool, wide: Bool, height: inout CGFloat) -> CGImage? {
+    /// 자막 글자를 그림으로 만듭니다.
+    /// 실시간 자막처럼 최신 문장이 아래에 오고, 공간이 모자라면 오래된 문장부터 위로 밀려 사라집니다.
+    static func drawSubtitle(lines: [String], style: SubtitleStyle, dim: Bool, wide: Bool, height: inout CGFloat) -> CGImage? {
         let fontSize = CGFloat(style.fontSize) * fontScale
         let font = UIFont.systemFont(ofSize: fontSize, weight: .semibold)
         let lineHeight = font.lineHeight * 1.15
-        let padding = fontSize * 0.45
+        let padding = fontSize * 0.5
         // 가로 영상: 한 줄짜리 넓고 얇은 창 (화면 양옆으로 길게 보이도록 가로세로 비율 약 8:1)
         let maxLines = wide ? 1 : CGFloat(style.maxLines)
         let canvasHeight = ceil(lineHeight * maxLines + padding * 1.2)
         let width = wide ? max(canvasWidth, ceil(canvasHeight * 8)) : canvasWidth
-        // 창 높이를 최대 줄 수에 딱 맞춤 (실기기 테스트: 여유 줄이 영상을 불필요하게 가림)
         let canvas = CGSize(width: width, height: canvasHeight)
         height = canvas.height
 
         let paragraph = NSMutableParagraphStyle()
-        paragraph.alignment = .center
+        paragraph.alignment = (style.alignment == .center || wide) ? .center : .left
         paragraph.lineBreakMode = .byWordWrapping
-        let color = style.textColor.uiColor.withAlphaComponent(dim ? 0.5 : CGFloat(style.textColor.a))
-        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color, .paragraphStyle: paragraph]
-        let maxTextWidth = canvas.width - padding * 4
+        paragraph.lineSpacing = lineHeight - font.lineHeight
+        let base = style.textColor.uiColor
+        let maxTextWidth = canvas.width - padding * 2.4
         let maxTextHeight = lineHeight * maxLines + 1
 
-        // 넘치면 앞부분을 잘라 최신 내용이 보이게 함
-        var visible = text
-        func measure(_ s: String) -> CGRect {
-            (s as NSString).boundingRect(with: CGSize(width: maxTextWidth, height: .greatestFiniteMagnitude),
-                                         options: [.usesLineFragmentOrigin], attributes: attributes, context: nil)
+        func attributed(_ items: [String]) -> NSAttributedString {
+            let out = NSMutableAttributedString()
+            for (i, item) in items.enumerated() {
+                let isCurrent = i == items.count - 1
+                let alpha: CGFloat = dim ? 0.5 : (isCurrent ? CGFloat(style.textColor.a) : 0.6)
+                out.append(NSAttributedString(string: (i > 0 ? "\n" : "") + item, attributes: [
+                    .font: font, .foregroundColor: base.withAlphaComponent(alpha), .paragraphStyle: paragraph,
+                ]))
+            }
+            return out
         }
-        if measure(visible).height > maxTextHeight {
-            var low = 0, high = text.count
+        func measure(_ a: NSAttributedString) -> CGFloat {
+            ceil(a.boundingRect(with: CGSize(width: maxTextWidth, height: .greatestFiniteMagnitude),
+                                options: [.usesLineFragmentOrigin], context: nil).height)
+        }
+
+        // 1) 넘치면 오래된 문장부터 버림  2) 그래도 넘치면 지금 문장의 앞부분을 잘라 최신 내용이 보이게 함
+        var items = lines
+        while items.count > 1, measure(attributed(items)) > maxTextHeight { items.removeFirst() }
+        if let current = items.last, measure(attributed(items)) > maxTextHeight {
+            var low = 0, high = current.count
             while low < high {
                 let mid = (low + high) / 2
-                if measure("…" + String(text.suffix(text.count - mid))).height > maxTextHeight { low = mid + 1 } else { high = mid }
+                let candidate = "…" + String(current.suffix(current.count - mid))
+                if measure(attributed([candidate])) > maxTextHeight { low = mid + 1 } else { high = mid }
             }
-            visible = "…" + String(text.suffix(text.count - low))
+            items = ["…" + String(current.suffix(current.count - low))]
         }
-        let textRect = measure(visible)
-        let textHeight = ceil(textRect.height)
-        // 위치: 글자가 최대 줄 수보다 적을 때 창 안에서 위/가운데/아래 정렬
+        let text = attributed(items)
+        let textHeight = min(measure(text), canvas.height)
         let y: CGFloat
         switch style.position {
         case .top: y = padding * 0.6
@@ -202,13 +216,13 @@ final class SubtitlePiPController: NSObject, ObservableObject {
         format.scale = 1
         format.opaque = true
         let image = UIGraphicsImageRenderer(size: canvas, format: format).image { ctx in
-            // PiP 창은 투명하게 보이지 않음(실기기 확인) → 검은 바탕 위에 배경색을 불투명도만큼 칠함
+            // PiP 창은 투명하게 보이지 않음(실기기 확인) → 검은 바탕 위에 배경색을 진하기만큼 칠함
             UIColor.black.setFill()
             ctx.fill(CGRect(origin: .zero, size: canvas))
             style.backgroundColor.uiColor.withAlphaComponent(CGFloat(style.backgroundOpacity)).setFill()
             ctx.fill(CGRect(origin: .zero, size: canvas))
-            let drawRect = CGRect(x: (canvas.width - maxTextWidth) / 2, y: y, width: maxTextWidth, height: textHeight)
-            (visible as NSString).draw(with: drawRect, options: [.usesLineFragmentOrigin], attributes: attributes, context: nil)
+            text.draw(with: CGRect(x: (canvas.width - maxTextWidth) / 2, y: y, width: maxTextWidth, height: textHeight),
+                      options: [.usesLineFragmentOrigin], context: nil)
         }
         return image.cgImage
     }

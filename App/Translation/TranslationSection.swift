@@ -18,6 +18,7 @@ struct TranslationSection: View {
             metric("평균 번역 시간", translation.averageMS.map { String(format: "%.0f ms", $0) } ?? "-")
             metric("미리 번역 (말하는 중)", "\(translation.previewCount)회")
             metric("밀려서 건너뛴 문장", "\(translation.skipped)")
+            metric("AI로 다듬은 문장", translation.refineEnabled ? "\(translation.refinedCount)개" : "꺼짐")
         }
     }
 

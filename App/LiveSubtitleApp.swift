@@ -27,7 +27,7 @@ struct LiveSubtitleApp: App {
         pip.apply(shape: settings.shape)
         settings.onChange = { [weak pip] style in pip?.apply(style: style) }
         settings.onShapeChange = { [weak pip] shape in pip?.apply(shape: shape) }
-        translation.onSubtitle = { [weak pip] text in pip?.update(text: text) }
+        translation.onSubtitle = { [weak pip] lines in pip?.update(lines: lines) }
 
         _speech = StateObject(wrappedValue: speech)
         _model = StateObject(wrappedValue: model)

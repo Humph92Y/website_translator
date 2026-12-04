@@ -16,6 +16,12 @@ struct SubtitleStyleView: View {
                 Text("미리보기")
             }
 
+            Section("스타일") {
+                presetButton("실시간 자막 (기본)", .liveCaptions)
+                presetButton("영화 자막", .movie)
+                presetButton("노란 글씨 (잘 보이게)", .highContrast)
+            }
+
             Section {
                 Picker("자막 창 모양", selection: $settings.shape) {
                     ForEach(SubtitleWindowShape.allCases) { Text($0.title).tag($0) }
@@ -28,6 +34,11 @@ struct SubtitleStyleView: View {
             }
 
             Section("글자") {
+                Picker("정렬", selection: $settings.style.alignment) {
+                    Text("왼쪽").tag(SubtitleStyle.Alignment.leading)
+                    Text("가운데").tag(SubtitleStyle.Alignment.center)
+                }
+                .pickerStyle(.segmented)
                 Picker("위치 (창 안)", selection: $settings.style.position) {
                     Text("아래").tag(SubtitleStyle.Position.bottom)
                     Text("가운데").tag(SubtitleStyle.Position.middle)
@@ -38,7 +49,7 @@ struct SubtitleStyleView: View {
                     Text("글자 크기 \(Int(settings.style.fontSize))pt").font(.caption)
                     Slider(value: $settings.style.fontSize, in: SubtitleStyle.fontRange, step: 1)
                 }
-                Stepper("세로 보기 최대 줄 수: \(settings.style.maxLines)줄", value: $settings.style.maxLines, in: 1...2)
+                Stepper("세로 보기 최대 줄 수: \(settings.style.maxLines)줄", value: $settings.style.maxLines, in: 1...3)
                 ColorPicker("글자색", selection: colorBinding(\.textColor), supportsOpacity: false)
             }
 
@@ -62,7 +73,8 @@ struct SubtitleStyleView: View {
     private var stylePreview: some View {
         var height: CGFloat = 0
         let wide = settings.shape == .landscape
-        let image = SubtitlePiPController.drawSubtitle("안녕하세요. 자막 미리보기입니다.", style: settings.style,
+        let sample = ["네, 그 점검이 끝나면 연락드리겠습니다.", "주방은 어디에 있나요?", "아, 그게 오늘이었나요?"]
+        let image = SubtitlePiPController.drawSubtitle(lines: wide ? [sample[2]] : sample, style: settings.style,
                                                        dim: false, wide: wide, height: &height)
         return Group {
             if let image {
@@ -72,6 +84,18 @@ struct SubtitleStyleView: View {
             }
         }
         .background(Color.black)
+    }
+
+    private func presetButton(_ title: String, _ preset: SubtitleStyle) -> some View {
+        Button {
+            settings.style = preset
+        } label: {
+            HStack {
+                Text(title).foregroundStyle(.primary)
+                Spacer()
+                if settings.style == preset { Image(systemName: "checkmark").foregroundStyle(Theme.brandColor) }
+            }
+        }
     }
 
     private func colorBinding(_ keyPath: WritableKeyPath<SubtitleStyle, SubtitleStyle.RGBA>) -> Binding<Color> {

@@ -1,0 +1,38 @@
+# PROGRESS
+
+## 2026-12-04 — Phase 0 완료, Phase 1 코드 작성
+
+### 완료한 작업
+- 작업 저장소 확인: 비어 있는 저장소(커밋 없음)에서 시작.
+- 개발 환경 확인: 클라우드 Linux, Xcode·Swift 없음, iPhone 없음 → iOS 빌드/기기 테스트 불가. GitHub Actions macOS 컴파일 확인으로 대체.
+- 참고 저장소 8곳 실제 클론·소스·라이선스·커밋 확인 → [REFERENCES.md](REFERENCES.md).
+- Apple 공식 문서 확인: SpeechAnalyzer, SpeechTranscriber, TranslationSession, ReplayKit, **iOS 27 ScreenCaptureKit**.
+- 타당성 보고서 작성 → [docs/FEASIBILITY_REPORT.md](docs/FEASIBILITY_REPORT.md).
+- Phase 1 오디오 캡처 PoC 코드 작성 (iOS 26 ReplayKit 경로 + iOS 27 ScreenCaptureKit 경로).
+
+### 추가/수정한 파일과 이유
+
+| 파일 | 이유 |
+|---|---|
+| `Packages/CaptureCore/*` | 기기 없이도 테스트 가능한 순수 로직 분리 (음량, 끊김 감지, 전송 프레임, 상한 대기열, 통계) + 단위 테스트 |
+| `Shared/AudioSampleConverter.swift` | CMSampleBuffer → 16 kHz mono Int16 (음성 인식 입력 형식) |
+| `Shared/MemoryFootprint.swift` | 확장 메모리 50 MB 한도 감시 |
+| `BroadcastExtension/SampleHandler.swift` | iOS 26 ReplayKit 앱오디오 수신, 영상·마이크 폐기 |
+| `App/LoopbackReceiver.swift` | 확장 → 앱 로컬 수신 |
+| `App/ScreenCaptureKitAudioSource.swift` | iOS 27 앱 내부 오디오 캡처 (확장 불필요) |
+| `App/CaptureDashboardView.swift`, `CaptureDashboardModel.swift`, `BroadcastPickerView.swift`, `LiveSubtitleApp.swift` | Phase 1 측정 화면 |
+| `project.yml`, `scripts/generate-wire-key.sh` | Mac에서 Xcode 프로젝트 생성, 빌드별 인증 키 |
+| `.github/workflows/ios-build.yml` | macOS 클라우드에서 단위 테스트 + 컴파일 자동 확인 |
+| 문서 6종 + 보고서 | 요구사항 15장 |
+
+### 성공한 테스트
+- `project.yml`, 워크플로 YAML 문법 검사 (Linux, Python yaml) — 통과.
+- CaptureCore 단위 테스트, 앱/확장 컴파일: **GitHub Actions macOS 결과 대기 중** (PR에서 확인 후 이 문서 갱신).
+
+### 실패한 테스트
+- 없음 (실기기 테스트는 아직 수행하지 않음).
+
+### 다음 단계
+1. CI 컴파일 결과 확인 및 오류 수정.
+2. **실기기 Phase 1 테스트** (Mac + iPhone 필요) → TEST_REPORT.md 기록.
+3. Phase 1 통과 시 Phase 2: SpeechAnalyzer 일본어 인식 연결 (`App/Speech/`).

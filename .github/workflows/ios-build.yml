@@ -1,0 +1,40 @@
+# macOS 클라우드에서 컴파일만 확인합니다 (서명/기기 설치 없음).
+# 실제 오디오 캡처 동작은 실기기에서만 검증할 수 있습니다.
+name: iOS build check
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE"; fi
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version
+      - name: Unit tests (CaptureCore, macOS)
+        run: swift test --package-path Packages/CaptureCore
+      - name: Generate project
+        run: |
+          brew install xcodegen
+          ./scripts/generate-wire-key.sh
+          xcodegen generate
+      - name: Build app + broadcast extension (iOS Simulator, unsigned)
+        run: |
+          xcodebuild -project LiveSubtitle.xcodeproj -scheme LiveSubtitle \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -80
+          exit ${PIPESTATUS[0]}
+      - name: Build for device SDK (unsigned)
+        run: |
+          xcodebuild -project LiveSubtitle.xcodeproj -scheme LiveSubtitle \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO build | tail -80
+          exit ${PIPESTATUS[0]}

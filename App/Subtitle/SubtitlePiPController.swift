@@ -160,10 +160,10 @@ final class SubtitlePiPController: NSObject, ObservableObject {
         let font = UIFont.systemFont(ofSize: fontSize, weight: .semibold)
         let lineHeight = font.lineHeight * 1.15
         let padding = fontSize * 0.5
-        // 가로 영상: 한 줄짜리 넓고 얇은 창 (화면 양옆으로 길게 보이도록 가로세로 비율 약 8:1)
+        // 가로 영상: 한 줄짜리 넓고 얇은 창 (화면 양옆으로 길게 보이도록 가로세로 비율 약 12:1 — iOS가 PiP 최대 크기를 제한하므로 더 넓은 비율로 폭을 최대한 확보)
         let maxLines = wide ? 1 : CGFloat(style.maxLines)
         let canvasHeight = ceil(lineHeight * maxLines + padding * 1.2)
-        let width = wide ? max(canvasWidth, ceil(canvasHeight * 8)) : canvasWidth
+        let width = wide ? max(canvasWidth, ceil(canvasHeight * 12)) : canvasWidth
         let canvas = CGSize(width: width, height: canvasHeight)
         height = canvas.height
 

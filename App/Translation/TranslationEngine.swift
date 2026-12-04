@@ -8,25 +8,19 @@ import Translation
 /// Apple 문서: "All translations using the TranslationSession class are processed on the user's device."
 @MainActor
 final class TranslationEngine: ObservableObject {
-    enum Target: String, CaseIterable, Identifiable {
-        case korean = "ko", english = "en", japanese = "ja", chinese = "zh-Hans"
-        var id: String { rawValue }
-        var title: String {
-            switch self {
-            case .korean: return L("한국어")
-            case .english: return L("영어")
-            case .japanese: return L("일본어")
-            case .chinese: return L("중국어")
-            }
-        }
-        var englishName: String {
-            switch self {
-            case .korean: return "Korean"
-            case .english: return "English"
-            case .japanese: return "Japanese"
-            case .chinese: return "Simplified Chinese"
-            }
-        }
+    /// 자막(번역 결과) 언어. 목록은 기기의 Apple 번역이 지원하는 언어 전체에서 가져옵니다.
+    struct Target: Hashable, Identifiable {
+        /// 언어 식별자 (예: "ko", "zh-Hans")
+        let id: String
+        var rawValue: String { id }
+        var title: String { LanguageNames.display(id) }
+        var englishName: String { Locale(identifier: "en").localizedString(forIdentifier: id) ?? id }
+
+        static let korean = Target(id: "ko")
+        static let english = Target(id: "en")
+        static let japanese = Target(id: "ja")
+        static let chinese = Target(id: "zh-Hans")
+        static let defaults = [korean, english, japanese, chinese]
     }
 
     enum PackState: Equatable {
@@ -50,7 +44,12 @@ final class TranslationEngine: ObservableObject {
         let milliseconds: Double
     }
 
-    @Published var target: Target = .korean
+    private static let targetKey = "subtitleLanguage"
+    @Published var target = Target(id: UserDefaults.standard.string(forKey: TranslationEngine.targetKey) ?? Target.korean.id) {
+        didSet { UserDefaults.standard.set(target.id, forKey: Self.targetKey) }
+    }
+    /// 이 기기에서 고를 수 있는 자막 언어 전체
+    @Published private(set) var availableTargets: [Target] = Target.defaults
     @Published private(set) var pack: PackState = .unknown
     @Published private(set) var lines: [Line] = []
     @Published private(set) var averageMS: Double?
@@ -74,7 +73,7 @@ final class TranslationEngine: ObservableObject {
     /// SwiftUI `.translationTask`에 넘겨 언어 팩 다운로드 동의 화면을 띄우는 설정
     @Published var downloadConfiguration: TranslationSession.Configuration?
 
-    private var sourceCode = "ja"
+    private var sourceCode = "ja-JP"
     private var session: TranslationSession?
     private var queue: [String] = []
     private var busy = false
@@ -97,9 +96,9 @@ final class TranslationEngine: ObservableObject {
 
     /// - Parameter speechLocale: 예: "ja-JP" → "ja"
     func refresh(speechLocale: String) async {
-        sourceCode = String(speechLocale.prefix(2))
+        sourceCode = speechLocale
         session = nil
-        guard !target.rawValue.hasPrefix(sourceCode) else { pack = .sameLanguage; return }
+        guard sourceLanguage.languageCode != targetLanguage.languageCode else { pack = .sameLanguage; return }
         pack = .checking
         let status = await LanguageAvailability().status(from: sourceLanguage, to: targetLanguage)
         switch status {
@@ -108,6 +107,31 @@ final class TranslationEngine: ObservableObject {
         case .unsupported: pack = .unsupported
         @unknown default: pack = .unsupported
         }
+    }
+
+    /// 지원 자막 언어 목록을 불러옵니다 (인터넷 불필요)
+    func loadTargets() async {
+        let languages = await LanguageAvailability().supportedLanguages
+        var seen = Set<String>()
+        let list = languages.map { Target(id: Self.identifier(for: $0)) }
+            .filter { seen.insert($0.id).inserted }
+            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        if !list.isEmpty { availableTargets = list }
+        // 저장된 값("ko")과 목록 표기("ko-KR")가 다르면 같은 언어 항목으로 맞춤
+        if !availableTargets.contains(target) {
+            let code = Locale.Language(identifier: target.id).languageCode
+            if let match = availableTargets.first(where: { Locale.Language(identifier: $0.id).languageCode == code }) {
+                target = match
+            }
+        }
+    }
+
+    /// "zh-Hans"/"zh-Hant"처럼 문자 체계가 중요한 언어는 그것까지, 나머지는 언어(+지역) 코드로
+    private static func identifier(for language: Locale.Language) -> String {
+        guard let code = language.languageCode?.identifier else { return language.minimalIdentifier }
+        if code == "zh", let script = language.script?.identifier { return "zh-\(script)" }
+        if let region = language.region?.identifier { return "\(code)-\(region)" }
+        return code
     }
 
     func requestDownload() {

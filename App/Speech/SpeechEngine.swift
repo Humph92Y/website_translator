@@ -15,20 +15,32 @@ final class SpeechEngine: ObservableObject {
         let lagSeconds: Double   // 문장 끝 → 확정 결과 도착까지 걸린 시간(초)
     }
 
-    enum Language: String, CaseIterable, Identifiable {
-        case japanese = "ja-JP", english = "en-US", korean = "ko-KR", chinese = "zh-CN"
-        var id: String { rawValue }
-        var title: String {
-            switch self {
-            case .japanese: return L("일본어")
-            case .english: return L("영어")
-            case .korean: return L("한국어")
-            case .chinese: return L("중국어")
-            }
-        }
+    /// 영상(말하는) 언어. 목록은 기기의 SpeechTranscriber가 지원하는 언어 전체에서 가져옵니다.
+    struct Language: Hashable, Identifiable {
+        /// BCP-47 식별자 (예: "ja-JP")
+        let id: String
+        var rawValue: String { id }
+        var title: String { LanguageNames.display(id) }
+
+        static let japanese = Language(id: "ja-JP")
+        static let english = Language(id: "en-US")
+        static let korean = Language(id: "ko-KR")
+        static let chinese = Language(id: "zh-CN")
+        /// 목록을 불러오기 전에 보여 줄 기본 언어
+        static let defaults = [japanese, english, korean, chinese]
     }
 
-    @Published var language: Language = .japanese
+    private static let languageKey = "speechLanguage"
+    @Published var language = Language(id: UserDefaults.standard.string(forKey: SpeechEngine.languageKey) ?? Language.japanese.id) {
+        didSet { UserDefaults.standard.set(language.id, forKey: Self.languageKey) }
+    }
+    /// 이 기기에서 고를 수 있는 영상 언어 전체
+    @Published private(set) var availableLanguages: [Language] = Language.defaults
+    /// 인식 모델이 이미 내려받아져 있는 언어 (인터넷 없이 바로 사용 가능)
+    @Published private(set) var installedLanguageIDs: Set<String> = []
+    /// 내려받는 중인 언어와 진행률(0~1)
+    @Published private(set) var modelDownloads: [String: Double] = [:]
+    @Published private(set) var modelError: String?
     @Published private(set) var running = false
     @Published private(set) var status = L("대기 중")
     @Published private(set) var volatileText = ""
@@ -55,6 +67,55 @@ final class SpeechEngine: ObservableObject {
     private var finalizing = false
     /// 임시 문장이 이 시간(초) 동안 그대로면 강제 확정 (예: 10초 건너뛰기로 말이 중간에 끊긴 경우)
     private let staleVolatileSeconds: TimeInterval = 1.2
+
+    /// 지원 언어 목록과 설치 상태를 불러옵니다 (인터넷 불필요)
+    func loadLanguages() async {
+        let supported = await SpeechTranscriber.supportedLocales
+        let installed = await SpeechTranscriber.installedLocales
+        installedLanguageIDs = Set(installed.map { $0.identifier(.bcp47) })
+        var seen = Set<String>()
+        let list = supported.map { Language(id: $0.identifier(.bcp47)) }
+            .filter { seen.insert($0.id).inserted }
+            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        if !list.isEmpty { availableLanguages = list }
+        if !availableLanguages.contains(language), let first = availableLanguages.first(where: { $0.id.hasPrefix("ja") }) ?? availableLanguages.first {
+            language = first
+        }
+    }
+
+    func isInstalled(_ lang: Language) -> Bool { installedLanguageIDs.contains(lang.id) }
+
+    /// 인식 모델을 미리 내려받습니다 (Apple 서버에서 한 번만, 이후 오프라인)
+    func downloadModel(_ lang: Language) async {
+        guard modelDownloads[lang.id] == nil else { return }
+        modelError = nil
+        let transcriber = SpeechTranscriber(locale: Locale(identifier: lang.id), transcriptionOptions: [],
+                                            reportingOptions: [], attributeOptions: [])
+        do {
+            if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
+                modelDownloads[lang.id] = 0
+                let progress = request.progress
+                let watcher = Task { @MainActor [weak self] in
+                    while !Task.isCancelled {
+                        self?.modelDownloads[lang.id] = progress.fractionCompleted
+                        try? await Task.sleep(nanoseconds: 300_000_000)
+                    }
+                }
+                defer { watcher.cancel() }
+                try await request.downloadAndInstall()
+            }
+        } catch {
+            modelError = L("%@ 모델을 받지 못했어요: %@", lang.title, error.localizedDescription)
+        }
+        modelDownloads[lang.id] = nil
+        await loadLanguages()
+    }
+
+    /// 모델 예약을 풀어 iOS가 저장 공간을 정리할 수 있게 합니다 (실제 삭제 시점은 iOS가 결정)
+    func removeModel(_ lang: Language) async {
+        _ = await AssetInventory.release(reservedLocale: Locale(identifier: lang.id))
+        await loadLanguages()
+    }
 
     func start() async {
         guard !running else { return }

@@ -43,6 +43,15 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     }
 }
 
+/// 언어 이름을 현재 앱 언어로 표시 (예: 앱이 한국어면 "ja-JP" → "일본어(일본)"). iOS 내장 이름표 사용.
+enum LanguageNames {
+    static func display(_ identifier: String) -> String {
+        let locale = Locale(identifier: AppLanguage.effectiveCode)
+        guard let name = locale.localizedString(forIdentifier: identifier), let first = name.first else { return identifier }
+        return String(first).uppercased(with: locale) + name.dropFirst()
+    }
+}
+
 /// 화면 문구를 현재 앱 언어로 바꿉니다. 인자가 있으면 String(format:)으로 채웁니다.
 func L(_ korean: String, _ arguments: CVarArg...) -> String {
     let code = AppLanguage.effectiveCode
@@ -57,6 +66,7 @@ private enum AppStrings {
         "%.1f초 (16 kHz mono)": ["en": "%.1fs (16 kHz mono)", "ja": "%.1f秒（16 kHz モノラル）", "zh-Hans": "%.1f秒（16 kHz 单声道）", "es": "%.1f s (16 kHz mono)", "fr": "%.1f s (16 kHz mono)"],
         "%.1f초 수신": ["en": "%.1fs received", "ja": "%.1f秒 受信", "zh-Hans": "已接收 %.1f秒", "es": "%.1f s recibidos", "fr": "%.1f s reçues"],
         "%.2f초": ["en": "%.2fs", "ja": "%.2f秒", "zh-Hans": "%.2f秒", "es": "%.2f s", "fr": "%.2f s"],
+        "%@ 모델을 받지 못했어요: %@": ["en": "Couldn't download the %@ model: %@", "ja": "%@ のモデルをダウンロードできませんでした: %@", "zh-Hans": "无法下载%@模型：%@", "es": "No se pudo descargar el modelo de %@: %@", "fr": "Impossible de télécharger le modèle %@ : %@"],
         "%@ 인식 모델 다운로드 중… (처음 한 번)": ["en": "Downloading %@ speech model… (first time only)", "ja": "%@ の音声モデルをダウンロード中…（初回のみ）", "zh-Hans": "正在下载%@语音模型…（仅首次）", "es": "Descargando modelo de voz de %@… (solo la primera vez)", "fr": "Téléchargement du modèle vocal %@… (première fois uniquement)"],
         "%@ 인식 중": ["en": "Recognizing %@", "ja": "%@ を認識中", "zh-Hans": "正在识别%@", "es": "Reconociendo %@", "fr": "Reconnaissance : %@"],
         "%@ 인식 중 (%ld Hz 입력)": ["en": "Recognizing %@ (%ld Hz input)", "ja": "%@ を認識中（%ld Hz 入力）", "zh-Hans": "正在识别%@（%ld Hz 输入）", "es": "Reconociendo %@ (entrada %ld Hz)", "fr": "Reconnaissance : %@ (entrée %ld Hz)"],
@@ -101,7 +111,10 @@ private enum AppStrings {
         "미리 번역 (말하는 중)": ["en": "Preview translations (while speaking)", "ja": "先行翻訳（話している途中）", "zh-Hans": "预翻译（说话中）", "es": "Traducciones previas (mientras habla)", "fr": "Traductions provisoires (pendant la parole)"],
         "미리보기": ["en": "Preview", "ja": "プレビュー", "zh-Hans": "预览", "es": "Vista previa", "fr": "Aperçu"],
         "밀려서 건너뛴 문장": ["en": "Skipped (backlog)", "ja": "遅れて飛ばした文", "zh-Hans": "因积压跳过的句子", "es": "Frases omitidas (retraso)", "fr": "Phrases ignorées (retard)"],
+        "받기": ["en": "Get", "ja": "ダウンロード", "zh-Hans": "下载", "es": "Descargar", "fr": "Télécharger"],
+        "받아 둔 언어는 인터넷 없이 바로 쓸 수 있어요. 받지 않은 언어도 시작을 누르면 자동으로 받아요. '삭제'를 누르면 iOS가 적당한 때에 저장 공간을 정리해요.": ["en": "Downloaded languages work right away without internet. Languages you haven't downloaded are fetched automatically when you tap Start. After 'Delete', iOS frees the storage when it sees fit.", "ja": "ダウンロード済みの言語はインターネットなしですぐ使えます。未ダウンロードの言語も開始を押すと自動でダウンロードします。「削除」を押すと、iOSが適切なタイミングで容量を整理します。", "zh-Hans": "已下载的语言无需网络即可使用。未下载的语言在点按开始时也会自动下载。点按“删除”后，iOS 会在合适的时候释放存储空间。", "es": "Los idiomas descargados funcionan al instante sin internet. Los que no hayas descargado se obtienen automáticamente al tocar Iniciar. Tras 'Eliminar', iOS libera el espacio cuando lo considere oportuno.", "fr": "Les langues téléchargées fonctionnent tout de suite sans Internet. Les autres sont téléchargées automatiquement quand vous touchez Démarrer. Après « Supprimer », iOS libère l'espace au moment opportun."],
         "받은 오디오 (원본 기준)": ["en": "Audio received (source)", "ja": "受信した音声（元データ）", "zh-Hans": "已接收音频（原始）", "es": "Audio recibido (origen)", "fr": "Audio reçu (source)"],
+        "받음": ["en": "Downloaded", "ja": "ダウンロード済み", "zh-Hans": "已下载", "es": "Descargado", "fr": "Téléchargé"],
         "방송 화면 다시 열기": ["en": "Reopen broadcast screen", "ja": "ブロードキャスト画面を再表示", "zh-Hans": "重新打开直播界面", "es": "Reabrir pantalla de transmisión", "fr": "Rouvrir l'écran de diffusion"],
         "방송 화면이 안 보이면 아래 버튼을 눌러 주세요. 'LiveSub'가 선택됐는지, '방송 시작'을 눌렀는지 확인해 주세요.": ["en": "If you don't see the broadcast screen, tap the button below. Make sure 'LiveSub' is selected and that you tapped 'Start Broadcast'.", "ja": "ブロードキャスト画面が見えない場合は下のボタンを押してください。「LiveSub」が選ばれているか、「ブロードキャストを開始」を押したか確認してください。", "zh-Hans": "如果看不到直播界面，请点按下方按钮。请确认已选择“LiveSub”并点按了“开始直播”。", "es": "Si no ves la pantalla de transmisión, toca el botón de abajo. Comprueba que 'LiveSub' esté seleccionado y que tocaste 'Iniciar transmisión'.", "fr": "Si l'écran de diffusion n'apparaît pas, touchez le bouton ci-dessous. Vérifiez que « LiveSub » est sélectionné et que vous avez touché « Commencer la diffusion »."],
         "배경": ["en": "Background", "ja": "背景", "zh-Hans": "背景", "es": "Fondo", "fr": "Arrière-plan"],
@@ -110,6 +123,8 @@ private enum AppStrings {
         "번역": ["en": "Translation", "ja": "翻訳", "zh-Hans": "翻译", "es": "Traducción", "fr": "Traduction"],
         "번역 %.0f ms": ["en": "Translated in %.0f ms", "ja": "翻訳 %.0f ms", "zh-Hans": "翻译 %.0f ms", "es": "Traducido en %.0f ms", "fr": "Traduit en %.0f ms"],
         "번역 (기기 내)": ["en": "Translation (on-device)", "ja": "翻訳（デバイス内）", "zh-Hans": "翻译（设备端）", "es": "Traducción (en el dispositivo)", "fr": "Traduction (sur l'appareil)"],
+        "번역 언어 팩": ["en": "Translation language packs", "ja": "翻訳の言語パック", "zh-Hans": "翻译语言包", "es": "Paquetes de idioma de traducción", "fr": "Packs de langue de traduction"],
+        "번역 언어 팩은 '영상 언어 → 자막 언어' 조합마다 받아요. 첫 화면에서 언어를 바꾼 뒤 여기서 받거나, 시작을 누르면 자동으로 받으라고 안내해요. 받은 번역 언어 팩은 iOS 설정의 '번역' 앱 항목에서 지울 수 있어요.": ["en": "Translation packs are downloaded per 'video language → subtitle language' pair. Change the languages on the first screen and download here, or tap Start and you'll be prompted. You can delete translation packs under the Translate app in iOS Settings.", "ja": "翻訳の言語パックは「動画の言語 → 字幕の言語」の組み合わせごとにダウンロードします。最初の画面で言語を変えてからここでダウンロードするか、開始を押すと案内が出ます。ダウンロードした言語パックはiOSの設定の「翻訳」から削除できます。", "zh-Hans": "翻译语言包按“视频语言 → 字幕语言”组合下载。在首页更改语言后可在此下载，或点按开始时会提示下载。已下载的翻译语言包可在 iOS“设置”的“翻译”中删除。", "es": "Los paquetes de traducción se descargan por cada par 'idioma del vídeo → idioma de subtítulos'. Cambia los idiomas en la primera pantalla y descárgalos aquí, o toca Iniciar y se te pedirá. Puedes eliminarlos en la app Traducir dentro de Ajustes de iOS.", "fr": "Les packs de traduction se téléchargent pour chaque paire « langue de la vidéo → langue des sous-titres ». Changez les langues sur le premier écran puis téléchargez ici, ou touchez Démarrer pour être invité à le faire. Vous pouvez les supprimer dans l'app Traduire des Réglages d'iOS."],
         "번역 언어 팩을 받아 주세요": ["en": "Please download the translation language pack", "ja": "翻訳の言語パックをダウンロードしてください", "zh-Hans": "请下载翻译语言包", "es": "Descarga el paquete de idioma de traducción", "fr": "Téléchargez le pack de langue de traduction"],
         "번역 오류: %@": ["en": "Translation error: %@", "ja": "翻訳エラー: %@", "zh-Hans": "翻译错误：%@", "es": "Error de traducción: %@", "fr": "Erreur de traduction : %@"],
         "변환 실패": ["en": "Conversion failures", "ja": "変換失敗", "zh-Hans": "转换失败", "es": "Fallos de conversión", "fr": "Échecs de conversion"],
@@ -118,6 +133,7 @@ private enum AppStrings {
         "보통": ["en": "Medium", "ja": "普通", "zh-Hans": "中等", "es": "Medio", "fr": "Moyen"],
         "분석기 오류: %@": ["en": "Analyzer error: %@", "ja": "解析エラー: %@", "zh-Hans": "分析器错误：%@", "es": "Error del analizador: %@", "fr": "Erreur de l'analyseur : %@"],
         "사용 가능": ["en": "Available", "ja": "利用可能", "zh-Hans": "可用", "es": "Disponible", "fr": "Disponible"],
+        "삭제": ["en": "Delete", "ja": "削除", "zh-Hans": "删除", "es": "Eliminar", "fr": "Supprimer"],
         "설정에서 Apple Intelligence를 켜면 쓸 수 있어요": ["en": "Turn on Apple Intelligence in Settings to use this", "ja": "設定でApple Intelligenceをオンにすると使えます", "zh-Hans": "在“设置”中打开 Apple Intelligence 即可使用", "es": "Activa Apple Intelligence en Ajustes para usarlo", "fr": "Activez Apple Intelligence dans Réglages pour l'utiliser"],
         "세로 보기": ["en": "Portrait", "ja": "縦向き", "zh-Hans": "竖屏", "es": "Vertical", "fr": "Portrait"],
         "세로 화면 줄 수: %ld줄": ["en": "Portrait lines: %ld", "ja": "縦画面の行数: %ld行", "zh-Hans": "竖屏行数：%ld行", "es": "Líneas en vertical: %ld", "fr": "Lignes en portrait : %ld"],
@@ -140,6 +156,8 @@ private enum AppStrings {
         "앱 오디오 버퍼": ["en": "App audio buffers", "ja": "アプリ音声バッファ", "zh-Hans": "应用音频缓冲区", "es": "Búferes de audio de apps", "fr": "Tampons audio des apps"],
         "앱 오디오 버퍼 수신": ["en": "App audio buffers received", "ja": "アプリ音声バッファを受信", "zh-Hans": "已接收应用音频缓冲区", "es": "Búferes de audio recibidos", "fr": "Tampons audio reçus"],
         "앱으로 PCM 전달": ["en": "PCM delivered to app", "ja": "アプリへPCMを転送", "zh-Hans": "PCM 已传送到应用", "es": "PCM entregado a la app", "fr": "PCM transmis à l'app"],
+        "언어 다운로드": ["en": "Language downloads", "ja": "言語のダウンロード", "zh-Hans": "语言下载", "es": "Descargas de idiomas", "fr": "Téléchargements de langues"],
+        "언어 다운로드 관리": ["en": "Manage language downloads", "ja": "言語のダウンロード管理", "zh-Hans": "管理语言下载", "es": "Gestionar descargas de idiomas", "fr": "Gérer les téléchargements de langues"],
         "언어 팩 다운로드 필요": ["en": "Language pack download needed", "ja": "言語パックのダウンロードが必要", "zh-Hans": "需要下载语言包", "es": "Hay que descargar el paquete de idioma", "fr": "Téléchargement du pack de langue requis"],
         "언어 팩 받기": ["en": "Download language pack", "ja": "言語パックをダウンロード", "zh-Hans": "下载语言包", "es": "Descargar paquete de idioma", "fr": "Télécharger le pack de langue"],
         "언어 팩 준비됨 ✅": ["en": "Language pack ready ✅", "ja": "言語パック準備完了 ✅", "zh-Hans": "语言包已就绪 ✅", "es": "Paquete de idioma listo ✅", "fr": "Pack de langue prêt ✅"],
@@ -149,6 +167,7 @@ private enum AppStrings {
         "영상 버퍼(폐기)": ["en": "Video buffers (discarded)", "ja": "映像バッファ（破棄）", "zh-Hans": "视频缓冲区（已丢弃）", "es": "Búferes de vídeo (descartados)", "fr": "Tampons vidéo (supprimés)"],
         "영상 속 말을 실시간 번역 자막으로": ["en": "Live translated subtitles for any video", "ja": "動画の音声をリアルタイム翻訳字幕に", "zh-Hans": "把视频里的话变成实时翻译字幕", "es": "Subtítulos traducidos en vivo para tus vídeos", "fr": "Sous-titres traduits en direct pour vos vidéos"],
         "영상 언어": ["en": "Video language", "ja": "動画の言語", "zh-Hans": "视频语言", "es": "Idioma del vídeo", "fr": "Langue de la vidéo"],
+        "영상 언어 (음성 인식 모델)": ["en": "Video languages (speech models)", "ja": "動画の言語（音声認識モデル）", "zh-Hans": "视频语言（语音识别模型）", "es": "Idiomas del vídeo (modelos de voz)", "fr": "Langues de la vidéo (modèles vocaux)"],
         "영상 언어와 자막 언어가 같아요. 자막 언어를 바꿔 주세요.": ["en": "The video and subtitle languages are the same. Please change the subtitle language.", "ja": "動画の言語と字幕の言語が同じです。字幕の言語を変更してください。", "zh-Hans": "视频语言与字幕语言相同。请更改字幕语言。", "es": "El idioma del vídeo y el de los subtítulos son iguales. Cambia el idioma de los subtítulos.", "fr": "La langue de la vidéo et celle des sous-titres sont identiques. Changez la langue des sous-titres."],
         "영상 언어와 자막 언어가 같음": ["en": "Video and subtitle languages are the same", "ja": "動画と字幕の言語が同じ", "zh-Hans": "视频和字幕语言相同", "es": "Mismo idioma de vídeo y subtítulos", "fr": "Même langue pour la vidéo et les sous-titres"],
         "영상 언어와 자막 언어를 고르고 시작을 누르세요.": ["en": "Choose the video and subtitle languages, then tap Start.", "ja": "動画の言語と字幕の言語を選んで開始を押してください。", "zh-Hans": "选择视频语言和字幕语言，然后点按开始。", "es": "Elige el idioma del vídeo y de los subtítulos y toca Iniciar.", "fr": "Choisissez la langue de la vidéo et des sous-titres, puis touchez Démarrer."],
@@ -200,6 +219,7 @@ private enum AppStrings {
         "중단": ["en": "Stop", "ja": "停止", "zh-Hans": "停止", "es": "Detener", "fr": "Arrêter"],
         "중지됨": ["en": "Stopped", "ja": "停止済み", "zh-Hans": "已停止", "es": "Detenido", "fr": "Arrêté"],
         "지금 상태": ["en": "Current status", "ja": "現在の状態", "zh-Hans": "当前状态", "es": "Estado actual", "fr": "État actuel"],
+        "지금 조합": ["en": "Current pair", "ja": "現在の組み合わせ", "zh-Hans": "当前组合", "es": "Par actual", "fr": "Paire actuelle"],
         "지금은 기기 AI를 쓸 수 없어요": ["en": "On-device AI isn't available right now", "ja": "現在デバイスのAIは使えません", "zh-Hans": "目前无法使用设备端 AI", "es": "La IA del dispositivo no está disponible ahora", "fr": "L'IA de l'appareil n'est pas disponible pour le moment"],
         "진행": ["en": "Progress", "ja": "進行状況", "zh-Hans": "进度", "es": "Progreso", "fr": "Progression"],
         "처음 한 번만 받으면 이후에는 인터넷 없이 동작해요.": ["en": "Download once; after that it works without internet.", "ja": "最初に一度ダウンロードすれば、その後はインターネットなしで動作します。", "zh-Hans": "只需下载一次，之后无需网络即可使用。", "es": "Descárgalo una vez; después funciona sin internet.", "fr": "Un seul téléchargement suffit ; ensuite, tout fonctionne sans Internet."],

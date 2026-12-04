@@ -21,6 +21,16 @@ struct LiveView: View {
                     statusCard
                     previewCard
                     NavigationLink {
+                        LanguagePacksView()
+                    } label: {
+                        Label(L("언어 다운로드 관리"), systemImage: "arrow.down.circle")
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(.background, in: RoundedRectangle(cornerRadius: 16))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(session.isActive)
+                    NavigationLink {
                         SubtitleStyleView(settings: settings)
                     } label: {
                         Label(L("자막 모양 바꾸기"), systemImage: "textformat.size")
@@ -36,6 +46,11 @@ struct LiveView: View {
             .background(Theme.backdrop.ignoresSafeArea())
             .overlay(alignment: .topLeading) { BroadcastPickerHost(launcher: launcher).frame(width: 1, height: 1) }
             .navigationBarHidden(true)
+            .task {
+                // 기기가 지원하는 언어 전체를 불러옴 (인터넷 불필요)
+                await speech.loadLanguages()
+                await translation.loadTargets()
+            }
         }
         .translationTask(translation.downloadConfiguration) { tsession in
             // 시스템의 언어 팩 다운로드 동의 화면 (처음 한 번)
@@ -84,7 +99,10 @@ struct LiveView: View {
         HStack(spacing: 12) {
             languageMenu(title: L("영상 언어")) {
                 Picker(L("영상 언어"), selection: $speech.language) {
-                    ForEach(SpeechEngine.Language.allCases) { Text($0.title).tag($0) }
+                    ForEach(speech.availableLanguages) { lang in
+                        Label(lang.title, systemImage: speech.isInstalled(lang) ? "checkmark.circle" : "arrow.down.circle")
+                            .tag(lang)
+                    }
                 }
             } value: { speech.language.title }
             Image(systemName: "arrow.right")
@@ -92,7 +110,7 @@ struct LiveView: View {
                 .foregroundStyle(.secondary)
             languageMenu(title: L("자막 언어")) {
                 Picker(L("자막 언어"), selection: $translation.target) {
-                    ForEach(TranslationEngine.Target.allCases) { Text($0.title).tag($0) }
+                    ForEach(translation.availableTargets) { Text($0.title).tag($0) }
                 }
             } value: { translation.target.title }
         }

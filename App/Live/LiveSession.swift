@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import Speech
 
 /// "시작" 버튼 하나로 전체 흐름을 자동 진행합니다.
 /// 1) 번역 언어 팩 확인 → 2) 음성 인식 준비 → 3) 소리 캡처(방송) 시작 화면 열기 → 4) 연결되면 자막 창(PiP) 켜기
@@ -84,24 +85,45 @@ final class LiveSession: ObservableObject {
             state = .failed("이 언어 조합은 기기 번역에서 지원하지 않아요.")
             return
         }
-        // 2) 음성 인식
+        // 2)+3) 음성 인식 준비와 소리 캡처(방송) 화면을 동시에 진행.
+        //  예전에는 음성 인식 준비가 끝난 뒤에야 방송 화면을 열어서 몇 초가 그냥 지나갔음.
+        //  권한을 아직 묻지 않은 첫 실행만 기존 순서(권한 창과 방송 화면이 겹치지 않게).
+        capture.appBecameActive()
+        translation.clear()
+        startedAt = Date()
+        capture.note("시작 누름")
+        let permissionReady = SFSpeechRecognizer.authorizationStatus() == .authorized
+        if permissionReady && !capture.captureConnected {
+            openCapture()
+        }
         await speech.start()
+        capture.note("음성 인식 준비 완료 (+\(elapsed()))")
+        // 준비하는 사이 사용자가 중단을 눌렀으면 여기서 멈춤
+        guard state == .preparing || state == .waitingForCapture else { speech.stop(); return }
         guard speech.running else {
             state = .failed(speech.status.replacingOccurrences(of: "오류: ", with: ""))
             return
         }
-        // 3) 소리 캡처
-        capture.appBecameActive()
-        translation.clear()
         if capture.captureConnected {
             goLive()
-        } else {
-            // 실기기에서 검증된 ReplayKit 방송 경로를 사용 (iOS 27에서도 동작 확인).
-            // ScreenCaptureKit 경로는 실기기 검증 전이라 자동 시작에는 쓰지 않음.
-            state = .waitingForCapture
-            launcher.present()
-            scheduleSlowHint()
+        } else if state != .waitingForCapture {
+            openCapture()
         }
+    }
+
+    private var startedAt: Date?
+    private func elapsed() -> String {
+        guard let startedAt else { return "-" }
+        return String(format: "%.1f초", Date().timeIntervalSince(startedAt))
+    }
+
+    /// 실기기에서 검증된 ReplayKit 방송 경로를 사용 (iOS 27에서도 동작 확인).
+    /// ScreenCaptureKit 경로는 실기기 검증 전이라 자동 시작에는 쓰지 않음.
+    private func openCapture() {
+        state = .waitingForCapture
+        launcher.present()
+        capture.note("방송 화면 열림 (+\(elapsed()))")
+        scheduleSlowHint()
     }
 
     /// 방송 시작 화면을 다시 엽니다 (사용자가 닫았거나 못 본 경우)
@@ -140,7 +162,8 @@ final class LiveSession: ObservableObject {
     }
 
     private func captureChanged(_ connected: Bool) {
-        if connected, state == .waitingForCapture { goLive() }
+        if connected { capture.note("소리 캡처 연결됨 (+\(elapsed()))") }
+        if connected, state == .waitingForCapture, speech.running { goLive() }
         if !connected, state == .live, !capture.sckRunning {
             // 사용자가 제어 센터 등에서 방송을 멈춘 경우
             speech.stop()

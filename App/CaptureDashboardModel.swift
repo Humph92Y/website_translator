@@ -81,6 +81,9 @@ final class CaptureDashboardModel: ObservableObject {
         statusLines.removeAll()
     }
 
+    /// 시작 과정 시간 기록 (리포트 탭 로그에 표시, 느린 단계 찾기용)
+    func note(_ s: String) { log(s) }
+
     private func log(_ s: String) {
         let time = Date().formatted(date: .omitted, time: .standard)
         statusLines.insert("\(time)  \(s)", at: 0)

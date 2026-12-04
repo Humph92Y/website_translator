@@ -38,24 +38,24 @@ final class SubtitlePiPController: NSObject, ObservableObject {
         displayLayer.videoGravity = .resizeAspect
         displayLayer.backgroundColor = UIColor.black.cgColor
         UIDevice.current.beginGeneratingDeviceOrientationNotifications()
-        NotificationCenter.default.addObserver(self, selector: #selector(orientationChanged),
+        NotificationCenter.default.addObserver(self, selector: #selector(deviceOrientationDidChange),
                                                name: UIDevice.orientationDidChangeNotification, object: nil)
         // 백그라운드에서 알림이 늦을 수 있어 1초마다 한 번 더 확인 (값이 같으면 아무것도 안 함)
         orientationTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            self?.orientationChanged()
+            self?.updateShape(force: false)
         }
     }
 
     func apply(shape newShape: SubtitleWindowShape) {
         DispatchQueue.main.async {
             self.shape = newShape
-            self.orientationChanged(force: true)
+            self.updateShape(force: true)
         }
     }
 
-    @objc private func orientationChanged() { orientationChanged(force: false) }
+    @objc private func deviceOrientationDidChange() { updateShape(force: false) }
 
-    private func orientationChanged(force: Bool) {
+    private func updateShape(force: Bool) {
         let newWide: Bool
         switch shape {
         case .portrait: newWide = false

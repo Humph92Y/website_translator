@@ -37,7 +37,7 @@ struct SubtitleSection: View {
         } header: {
             Text("Phase 4 · 영상 위 자막 창")
         } footer: {
-            Text("자막 창을 켠 뒤 Safari로 가서 영상을 일반 또는 전체 화면으로 재생하세요. iPhone은 PiP 창이 하나만 뜨므로 Safari 영상은 PiP로 만들지 마세요. 자막 창은 손가락으로 원하는 곳으로 옮기고, 두 손가락으로 크기를 바꿀 수 있습니다.")
+            Text("자막 창을 켠 뒤 Safari로 가서 영상을 일반 또는 전체 화면으로 재생하세요. iPhone은 PiP 창이 하나만 뜨므로 Safari 영상은 PiP로 만들지 마세요. 자막 창은 손가락으로 원하는 곳으로 옮기고, 두 손가락으로 크기를 바꿀 수 있습니다. iOS 제약으로 자막 창은 투명하게 만들 수 없어, 배경색이 창 전체에 칠해집니다.")
         }
 
         Section("자막 설정") {

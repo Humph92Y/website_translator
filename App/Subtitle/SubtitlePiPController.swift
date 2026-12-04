@@ -109,8 +109,8 @@ final class SubtitlePiPController: NSObject, ObservableObject {
         let lineHeight = font.lineHeight * 1.15
         let padding = fontSize * 0.45
         let maxLines = CGFloat(style.maxLines)
-        // 창 높이: 최대 줄 수 + 위치(위/가운데/아래)가 보이도록 한 줄 여유
-        let canvas = CGSize(width: canvasWidth, height: ceil(lineHeight * (maxLines + 1) + padding * 2))
+        // 창 높이를 최대 줄 수에 딱 맞춤 (실기기 테스트: 여유 줄이 영상을 불필요하게 가림)
+        let canvas = CGSize(width: canvasWidth, height: ceil(lineHeight * maxLines + padding * 1.2))
         height = canvas.height
 
         let paragraph = NSMutableParagraphStyle()
@@ -136,26 +136,25 @@ final class SubtitlePiPController: NSObject, ObservableObject {
             visible = "…" + String(text.suffix(text.count - low))
         }
         let textRect = measure(visible)
-        let box = CGSize(width: min(canvas.width, ceil(textRect.width) + padding * 2),
-                         height: ceil(textRect.height) + padding)
+        let textHeight = ceil(textRect.height)
+        // 위치: 글자가 최대 줄 수보다 적을 때 창 안에서 위/가운데/아래 정렬
         let y: CGFloat
         switch style.position {
-        case .top: y = padding * 0.5
-        case .middle: y = (canvas.height - box.height) / 2
-        case .bottom: y = canvas.height - box.height - padding * 0.5
+        case .top: y = padding * 0.6
+        case .middle: y = (canvas.height - textHeight) / 2
+        case .bottom: y = canvas.height - textHeight - padding * 0.6
         }
-        let boxRect = CGRect(x: (canvas.width - box.width) / 2, y: y, width: box.width, height: box.height)
 
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
-        format.opaque = false
+        format.opaque = true
         let image = UIGraphicsImageRenderer(size: canvas, format: format).image { ctx in
-            UIColor.clear.setFill()
+            // PiP 창은 투명하게 보이지 않음(실기기 확인) → 검은 바탕 위에 배경색을 불투명도만큼 칠함
+            UIColor.black.setFill()
             ctx.fill(CGRect(origin: .zero, size: canvas))
             style.backgroundColor.uiColor.withAlphaComponent(CGFloat(style.backgroundOpacity)).setFill()
-            UIBezierPath(roundedRect: boxRect, cornerRadius: padding * 0.6).fill()
-            let drawRect = CGRect(x: (canvas.width - maxTextWidth) / 2, y: boxRect.minY + padding / 2,
-                                  width: maxTextWidth, height: ceil(textRect.height))
+            ctx.fill(CGRect(origin: .zero, size: canvas))
+            let drawRect = CGRect(x: (canvas.width - maxTextWidth) / 2, y: y, width: maxTextWidth, height: textHeight)
             (visible as NSString).draw(with: drawRect, options: [.usesLineFragmentOrigin], attributes: attributes, context: nil)
         }
         return image.cgImage

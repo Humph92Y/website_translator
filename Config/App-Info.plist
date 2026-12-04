@@ -26,6 +26,7 @@
 	<string>영상 속 말소리를 기기 안에서 문장으로 바꿔 자막을 만들기 위해 사용합니다. 음성은 외부로 전송하지 않습니다.</string>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>audio</string>
 		<string>screen-capture</string>
 	</array>
 	<key>UILaunchScreen</key>

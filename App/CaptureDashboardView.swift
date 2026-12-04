@@ -6,10 +6,15 @@ struct CaptureDashboardView: View {
     @EnvironmentObject var model: CaptureDashboardModel
     @EnvironmentObject var speech: SpeechEngine
     @EnvironmentObject var translation: TranslationEngine
+    @EnvironmentObject var pip: SubtitlePiPController
+    @EnvironmentObject var settings: SubtitleSettings
 
     var body: some View {
         NavigationStack {
             List {
+                // PiP 미리보기 레이어가 화면에 있어야 PiP를 켤 수 있어 맨 위에 둡니다.
+                SubtitleSection(pip: pip, settings: settings, translation: translation)
+
                 Section("1. 캡처 시작") {
                     HStack {
                         BroadcastPickerView().frame(width: 50, height: 50)

@@ -35,8 +35,9 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-        # iOS 27 ScreenCaptureKit: 백그라운드에서도 화면/오디오 캡처 유지
-        UIBackgroundModes: [screen-capture]
+        # screen-capture: iOS 27 ScreenCaptureKit 백그라운드 캡처 유지
+        # audio: PiP(화면 속 화면) 자막 창에 필요 (Apple: "Audio, AirPlay, and Picture in Picture")
+        UIBackgroundModes: [audio, screen-capture]
         NSSpeechRecognitionUsageDescription: "영상 속 말소리를 기기 안에서 문장으로 바꿔 자막을 만들기 위해 사용합니다. 음성은 외부로 전송하지 않습니다."
         NSScreenCaptureUsageDescription: "재생 중인 영상의 소리를 기기 안에서만 인식해 번역 자막을 만들기 위해 사용합니다. 녹화 파일은 저장하지 않습니다."
     settings:

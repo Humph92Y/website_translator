@@ -42,6 +42,8 @@ final class SpeechEngine: ObservableObject {
     let feeder = AnalyzerFeeder()
     /// 확정 문장이 나올 때마다 호출 (Phase 3 번역으로 전달)
     var onFinal: ((String) -> Void)?
+    /// 임시(확정 전) 문장이 바뀔 때마다 호출 (Phase 4: 미리 번역해 지연 단축)
+    var onVolatile: ((String) -> Void)?
     private var analyzer: SpeechAnalyzer?
     private var analyzerTask: Task<Void, Never>?
     private var resultsTask: Task<Void, Never>?
@@ -75,7 +77,7 @@ final class SpeechEngine: ObservableObject {
 
         let transcriber = SpeechTranscriber(locale: locale,
                                             transcriptionOptions: [],
-                                            reportingOptions: [.volatileResults],
+                                            reportingOptions: [.volatileResults, .fastResults], // fastResults: Apple 'progressiveTranscription' 프리셋과 같은 조합(지연 단축)
                                             attributeOptions: [.audioTimeRange])
         do {
             // 4) 언어 모델 다운로드 (처음 한 번, 인터넷 필요)
@@ -138,7 +140,7 @@ final class SpeechEngine: ObservableObject {
 
     private func handle(text: String, isFinal: Bool, audioEnd: Double) {
         if firstResultSeconds == nil, !text.isEmpty { firstResultSeconds = Date().timeIntervalSince(startedAt) }
-        guard isFinal else { volatileText = text; return }
+        guard isFinal else { volatileText = text; onVolatile?(text); return }
         volatileText = ""
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }

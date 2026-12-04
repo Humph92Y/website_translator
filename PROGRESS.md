@@ -52,3 +52,10 @@
 - Phase 2: 일본어 인식 정상(확정 4문장), 단 확정 지연 평균 6.9초/최대 11.7초 → 개선 과제.
 - Phase 3: `App/Translation/` (TranslationSession(installedSource:target:), 확정 문장만 번역, 최대 3개 대기·밀리면 건너뜀). CI 통과, 실기기 미검증.
 - 다음: 사용자 Phase 3 실기기 테스트 → Phase 4 PiP 자막 + 설정 + 지연 개선.
+
+### 2026-12-04 오후 — Phase 3 실기기 통과, Phase 4 코드 작성
+- Phase 3 실기기: 일본어→한국어 번역 자연스러움, 평균 231 ms, 건너뜀 0, 전송 폐기 0. 병목은 인식 확정 지연(평균 10.4초/최대 18.3초).
+- Phase 4 코드(CI 빌드 통과, 실기기 미검증):
+  - 지연: SpeechTranscriber `.fastResults` 추가(Apple progressiveTranscription 프리셋 조합), 임시 문장 마지막 부분(최대 60자)을 0.7초 간격으로 미리 번역해 자막에 먼저 표시. 확정 문장이 오면 확정 번역으로 교체. 5초간 새 말이 없으면 자막 지움.
+  - PiP 자막 창: `App/Subtitle/SubtitlePiPController.swift` (AVSampleBufferDisplayLayer + AVPictureInPictureController, Osu SubtitlePicture 방식). 오디오 세션 `.playback + .mixWithOthers`, UIBackgroundModes `audio` 추가.
+  - 자막 설정: 위치(창 안 위/가운데/아래), 글자 크기, 최대 줄 수, 글자색, 배경색, 배경 불투명도. 기기 안(UserDefaults)에만 저장.

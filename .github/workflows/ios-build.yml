@@ -26,11 +26,10 @@ jobs:
           brew install xcodegen
           ./scripts/generate-wire-key.sh
           xcodegen generate
-      - name: Upload generated Xcode project
-        uses: actions/upload-artifact@v4
-        with:
-          name: xcodeproj
-          path: LiveSubtitle.xcodeproj
+      - name: Print generated Xcode project (base64 tar)
+        run: |
+          tar czf /tmp/xcodeproj.tgz LiveSubtitle.xcodeproj
+          echo "XCODEPROJ_BEGIN"; base64 -i /tmp/xcodeproj.tgz | tr -d '\n'; echo; echo "XCODEPROJ_END"
       - name: Build app + broadcast extension (iOS Simulator, unsigned)
         run: |
           xcodebuild -project LiveSubtitle.xcodeproj -scheme LiveSubtitle \

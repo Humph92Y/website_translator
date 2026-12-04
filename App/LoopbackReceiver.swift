@@ -9,6 +9,8 @@ final class LoopbackReceiver {
     /// (PTS, 16 kHz mono Int16 PCM) — Phase 2에서 음성 인식기로 연결할 지점
     var onAudio: ((Double, Data) -> Void)?
     var onState: ((String) -> Void)?
+    /// 방송 확장 연결/끊김 (자동 시작 흐름에서 사용)
+    var onConnected: ((Bool) -> Void)?
 
     private let queue = DispatchQueue(label: "livesubtitle.receiver")
     private var listener: NWListener?
@@ -61,13 +63,13 @@ final class LoopbackReceiver {
             guard let self, let c, self.peer === c else { return }
             switch state {
             case .ready:
-                self.report("방송 확장 연결됨")
+                self.report("방송 확장 연결됨"); self.onConnected?(true)
                 let hello = LoopbackWire.Frame(kind: .hello, payload: Data(WireKey.value.utf8))
                 c.send(content: LoopbackWire.encode(hello), completion: .idempotent)
                 self.read(c)
             case .failed, .cancelled:
                 self.peer = nil
-                self.report("방송 확장 연결 끊김")
+                self.report("방송 확장 연결 끊김"); self.onConnected?(false)
             default: break
             }
         }
@@ -94,7 +96,7 @@ final class LoopbackReceiver {
                     c.cancel(); self.peer = nil; return
                 }
             }
-            if complete || error != nil { c.cancel(); self.peer = nil; self.report("방송 확장 연결 끊김") }
+            if complete || error != nil { c.cancel(); self.peer = nil; self.report("방송 확장 연결 끊김"); self.onConnected?(false) }
             else { self.read(c) }
         }
     }

@@ -31,7 +31,8 @@ targets:
     info:
       path: Config/App-Info.plist
       properties:
-        CFBundleDisplayName: LiveSubtitle
+        CFBundleDisplayName: LiveSub
+        ITSAppUsesNonExemptEncryption: false   # 암호화 기능 자체 구현 없음 (App Store 수출 규정)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
@@ -60,7 +61,7 @@ targets:
     info:
       path: Config/Broadcast-Info.plist
       properties:
-        CFBundleDisplayName: LiveSubtitle Audio
+        CFBundleDisplayName: LiveSub
         NSExtension:
           NSExtensionPointIdentifier: com.apple.broadcast-services-upload
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SampleHandler

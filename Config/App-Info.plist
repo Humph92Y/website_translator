@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>LiveSubtitle</string>
+	<string>LiveSub</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -20,6 +20,8 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSScreenCaptureUsageDescription</key>
 	<string>재생 중인 영상의 소리를 기기 안에서만 인식해 번역 자막을 만들기 위해 사용합니다. 녹화 파일은 저장하지 않습니다.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

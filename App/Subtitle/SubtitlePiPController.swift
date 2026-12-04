@@ -25,12 +25,48 @@ final class SubtitlePiPController: NSObject, ObservableObject {
     private var style = SubtitleStyle.default
     private var text = ""
     private var canvasHeight: CGFloat = 360
-    private let placeholder = "자막 대기 중…"
+    /// 말이 없을 때 보여줄 표시 (사용자 요청: 안내 문구 대신 점만)
+    private let placeholder = "…"
+    /// 가로 영상용 넓고 얇은 창인지
+    private var wide = false
+    private var orientationTimer: Timer?
+    /// 자막 창 모양 선택: 자동(기기 방향), 세로용, 가로용
+    private var shape: SubtitleWindowShape = .auto
 
     override init() {
         super.init()
         displayLayer.videoGravity = .resizeAspect
         displayLayer.backgroundColor = UIColor.black.cgColor
+        UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+        NotificationCenter.default.addObserver(self, selector: #selector(orientationChanged),
+                                               name: UIDevice.orientationDidChangeNotification, object: nil)
+        // 백그라운드에서 알림이 늦을 수 있어 1초마다 한 번 더 확인 (값이 같으면 아무것도 안 함)
+        orientationTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            self?.orientationChanged()
+        }
+    }
+
+    func apply(shape newShape: SubtitleWindowShape) {
+        DispatchQueue.main.async {
+            self.shape = newShape
+            self.orientationChanged(force: true)
+        }
+    }
+
+    @objc private func orientationChanged() { orientationChanged(force: false) }
+
+    private func orientationChanged(force: Bool) {
+        let newWide: Bool
+        switch shape {
+        case .portrait: newWide = false
+        case .landscape: newWide = true
+        case .auto:
+            let o = UIDevice.current.orientation
+            if o.isLandscape { newWide = true } else if o.isPortrait { newWide = false } else { newWide = wide } // 평평하게 놓으면 유지
+        }
+        guard force || newWide != wide else { return }
+        wide = newWide
+        render()
     }
 
     /// 화면에 레이어가 붙은 뒤 한 번 호출합니다.
@@ -65,8 +101,21 @@ final class SubtitlePiPController: NSObject, ObservableObject {
         }
     }
 
+    func start() {
+        guard let pip else { setUp(); return }
+        guard !pip.isPictureInPictureActive else { return }
+        activateAudioSession()
+        render()
+        pip.startPictureInPicture()
+    }
+
+    func stop() {
+        pip?.stopPictureInPicture()
+    }
+
     func update(text newText: String) {
         DispatchQueue.main.async {
+            guard newText != self.text else { return }   // 같은 내용이면 다시 그리지 않음(배터리 절약)
             self.text = newText
             self.render()
         }
@@ -96,7 +145,7 @@ final class SubtitlePiPController: NSObject, ObservableObject {
     private func render() {
         let shown = text.isEmpty ? placeholder : text
         let isPlaceholder = text.isEmpty
-        guard let image = Self.drawSubtitle(shown, style: style, dim: isPlaceholder, height: &canvasHeight),
+        guard let image = Self.drawSubtitle(shown, style: style, dim: isPlaceholder, wide: wide, height: &canvasHeight),
               let buffer = Self.sampleBuffer(from: image) else { return }
         let renderer = displayLayer.sampleBufferRenderer   // iOS 18+ 권장 방식
         if renderer.status == .failed { renderer.flush() }
@@ -104,14 +153,17 @@ final class SubtitlePiPController: NSObject, ObservableObject {
     }
 
     /// 자막 글자를 그림으로 만듭니다. 길면 마지막 줄들(최대 maxLines)만 남깁니다.
-    static func drawSubtitle(_ text: String, style: SubtitleStyle, dim: Bool, height: inout CGFloat) -> CGImage? {
+    static func drawSubtitle(_ text: String, style: SubtitleStyle, dim: Bool, wide: Bool, height: inout CGFloat) -> CGImage? {
         let fontSize = CGFloat(style.fontSize) * fontScale
         let font = UIFont.systemFont(ofSize: fontSize, weight: .semibold)
         let lineHeight = font.lineHeight * 1.15
         let padding = fontSize * 0.45
-        let maxLines = CGFloat(style.maxLines)
+        // 가로 영상: 한 줄짜리 넓고 얇은 창 (화면 양옆으로 길게 보이도록 가로세로 비율 약 8:1)
+        let maxLines = wide ? 1 : CGFloat(style.maxLines)
+        let canvasHeight = ceil(lineHeight * maxLines + padding * 1.2)
+        let width = wide ? max(canvasWidth, ceil(canvasHeight * 8)) : canvasWidth
         // 창 높이를 최대 줄 수에 딱 맞춤 (실기기 테스트: 여유 줄이 영상을 불필요하게 가림)
-        let canvas = CGSize(width: canvasWidth, height: ceil(lineHeight * maxLines + padding * 1.2))
+        let canvas = CGSize(width: width, height: canvasHeight)
         height = canvas.height
 
         let paragraph = NSMutableParagraphStyle()
@@ -238,6 +290,19 @@ extension SubtitlePiPController: AVPictureInPictureSampleBufferPlaybackDelegate 
                                     skipByInterval skipInterval: CMTime,
                                     completion completionHandler: @escaping () -> Void) {
         completionHandler()
+    }
+}
+
+/// 자막 창 모양
+enum SubtitleWindowShape: String, CaseIterable, Identifiable {
+    case auto, portrait, landscape
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .auto: return "자동"
+        case .portrait: return "세로 보기"
+        case .landscape: return "가로 보기"
+        }
     }
 }
 

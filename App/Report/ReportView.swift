@@ -1,43 +1,29 @@
-import SwiftUI
 import CaptureCore
+import SwiftUI
 
-/// Phase 1 PoC 화면: "Safari 영상의 내부 오디오가 실제로 들어오는가?"만 확인합니다.
-struct CaptureDashboardView: View {
+/// 두 번째 탭 "리포트": 지금 상황과 성능 측정값을 보는 곳 (모두 기기 안에서만 계산, 저장하지 않음)
+struct ReportView: View {
     @EnvironmentObject var model: CaptureDashboardModel
     @EnvironmentObject var speech: SpeechEngine
     @EnvironmentObject var translation: TranslationEngine
+    @EnvironmentObject var session: LiveSession
     @EnvironmentObject var pip: SubtitlePiPController
-    @EnvironmentObject var settings: SubtitleSettings
 
     var body: some View {
         NavigationStack {
             List {
-                // PiP 미리보기 레이어가 화면에 있어야 PiP를 켤 수 있어 맨 위에 둡니다.
-                SubtitleSection(pip: pip, settings: settings, translation: translation)
-
-                Section("1. 캡처 시작") {
-                    HStack {
-                        BroadcastPickerView().frame(width: 50, height: 50)
-                        VStack(alignment: .leading) {
-                            Text("ReplayKit 방송 (iOS 26 이상)").font(.headline)
-                            Text("버튼 → 'LiveSubtitle Audio' 선택 → 방송 시작").font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    if model.isScreenCaptureKitAvailable {
-                        Button(model.sckRunning ? "ScreenCaptureKit 중지" : "ScreenCaptureKit으로 시작 (iOS 27 이상)") {
-                            model.sckRunning ? model.stopScreenCaptureKit() : model.startScreenCaptureKit()
-                        }
-                    } else {
-                        Text("ScreenCaptureKit 경로는 iOS 27 이상에서만 표시됩니다.").font(.caption).foregroundStyle(.secondary)
-                    }
-                    Text("그다음 Safari에서 영상을 재생하고, 잠시 후 이 앱으로 돌아와 결과를 확인하세요.")
-                        .font(.caption)
+                Section("지금 상태") {
+                    row("진행", session.state.title)
+                    row("소리 캡처", model.captureConnected || model.sckRunning ? "연결됨" : "꺼짐")
+                    row("음성 인식", speech.running ? "\(speech.language.title) 인식 중" : "꺼짐")
+                    row("번역", "\(speech.language.title) → \(translation.target.title) · \(translation.pack.text)")
+                    row("자막 창", pip.isActive ? "켜짐" : "꺼짐")
                 }
 
                 SpeechSection(speech: speech)
-                TranslationSection(translation: translation, speech: speech)
+                TranslationSection(translation: translation)
 
-                Section("2. 판정") {
+                Section("소리 캡처 점검") {
                     verdictRow("앱 오디오 버퍼 수신", ok: (model.stats?.appAudioBuffers ?? 0) > 0)
                     verdictRow("실제 소리 감지 (최대 Peak > -40 dBFS)", ok: model.stats?.hasNonSilentAudio == true,
                                detail: model.stats.map { String(format: "원본 %.0f dBFS / 변환 후 %.0f dBFS", $0.sourceMaxPeakDBFS, $0.maxPeakDBFS) })
@@ -47,7 +33,7 @@ struct CaptureDashboardView: View {
                 }
 
                 if let s = model.stats {
-                    Section("3. 측정값") {
+                    Section("소리 캡처 측정값") {
                         row("경로", s.backend == .replayKitBroadcast ? "ReplayKit 확장" : "ScreenCaptureKit")
                         row("원본 형식", s.sourceFormatSummary)
                         row("앱 오디오 버퍼", "\(s.appAudioBuffers)")
@@ -68,13 +54,14 @@ struct CaptureDashboardView: View {
                     }
                 }
 
-                Section("4. 로그") {
+                Section("기록") {
                     if model.statusLines.isEmpty { Text("아직 없음").foregroundStyle(.secondary) }
                     ForEach(model.statusLines, id: \.self) { Text($0).font(.caption.monospaced()) }
                     Button("초기화", role: .destructive) { model.resetCounters() }
                 }
             }
-            .navigationTitle("오디오 캡처 · 음성 인식")
+            }
+            .navigationTitle("리포트")
         }
     }
 

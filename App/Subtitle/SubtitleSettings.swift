@@ -14,6 +14,15 @@ final class SubtitleSettings: ObservableObject {
     }
     var onChange: ((SubtitleStyle) -> Void)?
 
+    @Published var shape: SubtitleWindowShape {
+        didSet {
+            UserDefaults.standard.set(shape.rawValue, forKey: Self.shapeKey)
+            onShapeChange?(shape)
+        }
+    }
+    var onShapeChange: ((SubtitleWindowShape) -> Void)?
+    private static let shapeKey = "subtitleWindowShape.v1"
+
     init() {
         if let data = UserDefaults.standard.data(forKey: Self.key),
            let saved = try? JSONDecoder().decode(SubtitleStyle.self, from: data) {
@@ -21,7 +30,8 @@ final class SubtitleSettings: ObservableObject {
         } else {
             style = .default
         }
+        shape = SubtitleWindowShape(rawValue: UserDefaults.standard.string(forKey: Self.shapeKey) ?? "") ?? .auto
     }
 
-    func reset() { style = .default }
+    func reset() { style = .default; shape = .auto }
 }

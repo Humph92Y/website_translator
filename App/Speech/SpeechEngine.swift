@@ -50,6 +50,11 @@ final class SpeechEngine: ObservableObject {
     private var meterTask: Task<Void, Never>?
     private var startedAt = Date()
     private var lagSum: Double = 0
+    /// 임시 문장이 마지막으로 바뀐 시각 — 오래 멈춰 있으면 강제로 확정시킴
+    private var volatileChangedAt = Date()
+    private var finalizing = false
+    /// 임시 문장이 이 시간(초) 동안 그대로면 강제 확정 (예: 10초 건너뛰기로 말이 중간에 끊긴 경우)
+    private let staleVolatileSeconds: TimeInterval = 1.2
 
     func start() async {
         guard !running else { return }
@@ -114,8 +119,11 @@ final class SpeechEngine: ObservableObject {
             }
             meterTask = Task {
                 while !Task.isCancelled {
-                    try? await Task.sleep(nanoseconds: 500_000_000)
-                    await MainActor.run { self.fedSeconds = self.feeder.fedSeconds }
+                    try? await Task.sleep(nanoseconds: 400_000_000)
+                    await MainActor.run {
+                        self.fedSeconds = self.feeder.fedSeconds
+                        self.finalizeIfStale()
+                    }
                 }
             }
             status = "\(language.title) 인식 중 (\(Int(format.sampleRate)) Hz 입력)"
@@ -140,7 +148,12 @@ final class SpeechEngine: ObservableObject {
 
     private func handle(text: String, isFinal: Bool, audioEnd: Double) {
         if firstResultSeconds == nil, !text.isEmpty { firstResultSeconds = Date().timeIntervalSince(startedAt) }
-        guard isFinal else { volatileText = text; onVolatile?(text); return }
+        guard isFinal else {
+            if text != volatileText { volatileChangedAt = Date() }
+            volatileText = text
+            onVolatile?(text)
+            return
+        }
         volatileText = ""
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
@@ -152,6 +165,21 @@ final class SpeechEngine: ObservableObject {
         finals.insert(Line(text: trimmed, audioEnd: audioEnd, lagSeconds: lag), at: 0)
         onFinal?(trimmed)
         if finals.count > 12 { finals.removeLast() }  // 전체 대본은 저장하지 않음
+    }
+
+    /// 말이 끊겨 임시 문장이 확정되지 않고 남아 있으면, 지금까지 들어온 소리 기준으로 확정시킵니다.
+    private func finalizeIfStale() {
+        guard running, !finalizing, let analyzer,
+              !volatileText.isEmpty,
+              Date().timeIntervalSince(volatileChangedAt) >= staleVolatileSeconds else { return }
+        finalizing = true
+        Task {
+            try? await analyzer.finalize(through: nil)
+            await MainActor.run {
+                self.finalizing = false
+                self.volatileChangedAt = Date()
+            }
+        }
     }
 
     private func fail(_ message: String) {

@@ -60,7 +60,6 @@ struct ReportView: View {
                     Button("초기화", role: .destructive) { model.resetCounters() }
                 }
             }
-            }
             .navigationTitle("리포트")
         }
     }

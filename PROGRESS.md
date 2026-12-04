@@ -47,3 +47,8 @@
 1. Mac 설치 안내 작성 → [docs/INSTALL_MAC.md](docs/INSTALL_MAC.md).
 2. **실기기 Phase 1 테스트** (Mac + iPhone 필요) → TEST_REPORT.md 기록.
 3. Phase 1 통과 시 Phase 2: SpeechAnalyzer 일본어 인식 연결 (`App/Speech/`).
+
+### 2026-12-04 오후 — Phase 2 실기기 통과, Phase 3 코드 작성
+- Phase 2: 일본어 인식 정상(확정 4문장), 단 확정 지연 평균 6.9초/최대 11.7초 → 개선 과제.
+- Phase 3: `App/Translation/` (TranslationSession(installedSource:target:), 확정 문장만 번역, 최대 3개 대기·밀리면 건너뜀). CI 통과, 실기기 미검증.
+- 다음: 사용자 Phase 3 실기기 테스트 → Phase 4 PiP 자막 + 설정 + 지연 개선.

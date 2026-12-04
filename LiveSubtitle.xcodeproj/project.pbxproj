@@ -15,6 +15,7 @@
 		6B4191DBF38BE90C710996ED /* SampleHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CB31A5985597B51D4539386 /* SampleHandler.swift */; };
 		6F19A77C5DD969479C54687A /* MemoryFootprint.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE6CF78966E5E56DB959064F /* MemoryFootprint.swift */; };
 		718FDB210926C29EBAFD04F9 /* AudioSampleConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C12D91D755707F1C4EABEB7B /* AudioSampleConverter.swift */; };
+		79C13E0C852D4AED3DB3D7FC /* AnalyzerFeeder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5905B71368B0E4A0E8DA3B2 /* AnalyzerFeeder.swift */; };
 		7A631EAE121AED30499C84CD /* CaptureDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4AD1B2FEB10838B82FB9D3 /* CaptureDashboardView.swift */; };
 		8C8DFEC10B9FA2A77A534FBE /* WireKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = E14001FDAE16F85DB2064681 /* WireKey.swift */; };
 		9033FB57BAEAC9C2CDD5B8D7 /* CaptureDashboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC56E7E53CA89DC41BAC87A7 /* CaptureDashboardModel.swift */; };
@@ -22,7 +23,9 @@
 		99F3EDCE42DF365502B40C07 /* ReplayKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F633303104EE7837D7B375E5 /* ReplayKit.framework */; };
 		A290E243B323C680C71E3F53 /* LiveSubtitleBroadcast.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CC09C4CD65D51261C959754E /* LiveSubtitleBroadcast.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B485831BCC40D21323F6D48C /* ScreenCaptureKitAudioSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F11900FB78EF7D53DAE812B /* ScreenCaptureKitAudioSource.swift */; };
+		CCFC41CF59DAF0FCF4BA8CA8 /* SpeechSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8621412B541D3277EEE4D548 /* SpeechSection.swift */; };
 		D84FE8DA749E48295751B94A /* WireKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = E14001FDAE16F85DB2064681 /* WireKey.swift */; };
+		D983E4B8A023C9797F788745 /* SpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20B9736EAA8CBF9D54A76D45 /* SpeechEngine.swift */; };
 		F3AA5C211379427122844454 /* AudioSampleConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C12D91D755707F1C4EABEB7B /* AudioSampleConverter.swift */; };
 /* End PBXBuildFile section */
 
@@ -53,17 +56,21 @@
 /* Begin PBXFileReference section */
 		00FD316A92EB3926207C42FF /* BroadcastPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BroadcastPickerView.swift; sourceTree = "<group>"; };
 		14AF2B48E300A52F09E8FBAA /* LoopbackReceiver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopbackReceiver.swift; sourceTree = "<group>"; };
+		20B9736EAA8CBF9D54A76D45 /* SpeechEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechEngine.swift; sourceTree = "<group>"; };
 		3D4AD1B2FEB10838B82FB9D3 /* CaptureDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureDashboardView.swift; sourceTree = "<group>"; };
 		3F11900FB78EF7D53DAE812B /* ScreenCaptureKitAudioSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCaptureKitAudioSource.swift; sourceTree = "<group>"; };
 		5CB31A5985597B51D4539386 /* SampleHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleHandler.swift; sourceTree = "<group>"; };
+		8621412B541D3277EEE4D548 /* SpeechSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechSection.swift; sourceTree = "<group>"; };
 		9570213F749310DB9F2C13A6 /* LiveSubtitleApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSubtitleApp.swift; sourceTree = "<group>"; };
 		9B507EC114A00F1597E74756 /* LiveSubtitle.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LiveSubtitle.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A5905B71368B0E4A0E8DA3B2 /* AnalyzerFeeder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyzerFeeder.swift; sourceTree = "<group>"; };
 		C12D91D755707F1C4EABEB7B /* AudioSampleConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSampleConverter.swift; sourceTree = "<group>"; };
 		CC09C4CD65D51261C959754E /* LiveSubtitleBroadcast.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LiveSubtitleBroadcast.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CC56E7E53CA89DC41BAC87A7 /* CaptureDashboardModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureDashboardModel.swift; sourceTree = "<group>"; };
 		DE6CF78966E5E56DB959064F /* MemoryFootprint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryFootprint.swift; sourceTree = "<group>"; };
 		E14001FDAE16F85DB2064681 /* WireKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WireKey.swift; sourceTree = "<group>"; };
 		EFEF4F454EF3E6314ECA7943 /* CaptureCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CaptureCore; path = Packages/CaptureCore; sourceTree = SOURCE_ROOT; };
+		F00785EA3C988F75CB567FEB /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 		F633303104EE7837D7B375E5 /* ReplayKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ReplayKit.framework; path = System/Library/Frameworks/ReplayKit.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -98,6 +105,16 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		19004F98F490243F2F44CB91 /* Speech */ = {
+			isa = PBXGroup;
+			children = (
+				A5905B71368B0E4A0E8DA3B2 /* AnalyzerFeeder.swift */,
+				20B9736EAA8CBF9D54A76D45 /* SpeechEngine.swift */,
+				8621412B541D3277EEE4D548 /* SpeechSection.swift */,
+			);
+			path = Speech;
+			sourceTree = "<group>";
+		};
 		426E9AF0AC2FC238C72EC927 /* BroadcastExtension */ = {
 			isa = PBXGroup;
 			children = (
@@ -115,6 +132,7 @@
 				9570213F749310DB9F2C13A6 /* LiveSubtitleApp.swift */,
 				14AF2B48E300A52F09E8FBAA /* LoopbackReceiver.swift */,
 				3F11900FB78EF7D53DAE812B /* ScreenCaptureKitAudioSource.swift */,
+				19004F98F490243F2F44CB91 /* Speech */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -124,6 +142,7 @@
 			children = (
 				4E17497C1D180BCCF44E4BAB /* App */,
 				426E9AF0AC2FC238C72EC927 /* BroadcastExtension */,
+				78966D8B5E641A9F29E3FCB4 /* Config */,
 				BD05233FAB54438F1480B8FD /* Packages */,
 				0E498275F5077BB6562A6F2D /* Shared */,
 				67A4391011EFFABFD1A34201 /* Frameworks */,
@@ -137,6 +156,14 @@
 				F633303104EE7837D7B375E5 /* ReplayKit.framework */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		78966D8B5E641A9F29E3FCB4 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				F00785EA3C988F75CB567FEB /* Base.xcconfig */,
+			);
+			path = Config;
 			sourceTree = "<group>";
 		};
 		BD05233FAB54438F1480B8FD /* Packages */ = {
@@ -246,6 +273,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				79C13E0C852D4AED3DB3D7FC /* AnalyzerFeeder.swift in Sources */,
 				F3AA5C211379427122844454 /* AudioSampleConverter.swift in Sources */,
 				45D37BBD1A8DC1374489A57B /* BroadcastPickerView.swift in Sources */,
 				9033FB57BAEAC9C2CDD5B8D7 /* CaptureDashboardModel.swift in Sources */,
@@ -254,6 +282,8 @@
 				921F76ABF09B6756DBE09BC8 /* LoopbackReceiver.swift in Sources */,
 				6F19A77C5DD969479C54687A /* MemoryFootprint.swift in Sources */,
 				B485831BCC40D21323F6D48C /* ScreenCaptureKitAudioSource.swift in Sources */,
+				D983E4B8A023C9797F788745 /* SpeechEngine.swift in Sources */,
+				CCFC41CF59DAF0FCF4BA8CA8 /* SpeechSection.swift in Sources */,
 				D84FE8DA749E48295751B94A /* WireKey.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -316,7 +346,6 @@
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -348,9 +377,9 @@
 		};
 		288FB24D2CDFF0F1333FC37E /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = F00785EA3C988F75CB567FEB /* Base.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				BUNDLE_ID_PREFIX = com.example;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/App-Info.plist";
@@ -366,9 +395,9 @@
 		};
 		3F34F8B2C4879D2F63897641 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = F00785EA3C988F75CB567FEB /* Base.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				BUNDLE_ID_PREFIX = com.example;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/App-Info.plist";
@@ -384,8 +413,8 @@
 		};
 		8FE97B85134200494BC00386 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = F00785EA3C988F75CB567FEB /* Base.xcconfig */;
 			buildSettings = {
-				BUNDLE_ID_PREFIX = com.example;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/Broadcast-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -401,8 +430,8 @@
 		};
 		B2525D783C2C24689535E768 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = F00785EA3C988F75CB567FEB /* Base.xcconfig */;
 			buildSettings = {
-				BUNDLE_ID_PREFIX = com.example;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/Broadcast-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -452,7 +481,6 @@
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;

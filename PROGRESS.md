@@ -33,6 +33,13 @@
 ### 실패한 테스트
 - 없음 (실기기 테스트는 아직 수행하지 않음).
 
+### 2026-12-04 오후 — Phase 1 실기기 통과, Phase 2 코드 작성
+- 실기기 1차: 앱 오디오 수신 성공, 그러나 -56 dBFS 거의 무음 → ReplayKit 앱 오디오가 **빅엔디언 Int16**임을 확인, `RawPCMDecoder`로 수정.
+- 실기기 2차 (AirPods 착용): 원본 최대 -10 dBFS, 48초 수신, 끊김 0, 메모리 최대 7.3 MB, Safari 재생 끊김 없음(사용자 확인) → **Phase 1 통과**.
+- 사용자 결정: 영상 언어는 **직접 선택**(자동 감지 없음, 발열 방지). 주 사용: 일본어·영어 영상 → 한국어 자막.
+- Phase 2 코드: `App/Speech/` (SpeechAnalyzer + SpeechTranscriber, volatile/final 표시, 첫 결과·확정 지연 측정). CI 빌드 통과, 실기기 미검증.
+- 인텔 Mac(Homebrew 불가) 대응: Xcode 프로젝트 커밋, 개인 설정은 `Config/Local.xcconfig`, 업데이트는 `scripts/update.sh`.
+
 ### 요구사항 추가 (2026-12-04, 사용자 요청)
 - 자막 **위치·크기·글자 색·배경(색, 투명도)** 선택 기능 → `SubtitleStyle` 설정 모델과 단위 테스트를 먼저 추가했습니다. 화면(UI)은 Phase 4에서 만듭니다.
 

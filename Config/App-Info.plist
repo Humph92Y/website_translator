@@ -15,17 +15,15 @@
 	<key>CFBundleName</key>
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
-	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
-	<key>LSRequiresIPhoneOS</key>
-	<true/>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>영상 속 말소리를 기기 안에서 문장으로 바꿔 자막을 만들기 위해 사용합니다. 음성은 외부로 전송하지 않습니다.</string>
 	<key>NSScreenCaptureUsageDescription</key>
 	<string>재생 중인 영상의 소리를 기기 안에서만 인식해 번역 자막을 만들기 위해 사용합니다. 녹화 파일은 저장하지 않습니다.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>영상 속 말소리를 기기 안에서 문장으로 바꿔 자막을 만들기 위해 사용합니다. 음성은 외부로 전송하지 않습니다.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>screen-capture</string>

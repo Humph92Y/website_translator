@@ -59,4 +59,4 @@ sed -i '' 's/com\.example/com.myname/g' LiveSubtitle.xcodeproj/project.pbxproj p
 
 ## 막히면
 - 오류 문구나 화면을 그대로 캡처해서 보내 주세요. 고쳐서 다시 안내해 드립니다.
-- 나중에 코드가 업데이트되면 터미널에서: `cd ~/Desktop/website_translator && git stash && git pull && git stash pop` 후 Xcode에서 ▶︎.
+- 나중에 코드가 업데이트되면 터미널에서: `cd ~/Desktop/website_translator && ./scripts/update.sh` 후 Xcode에서 ▶︎. (앱 고유 이름·서명 팀은 `Config/Local.xcconfig`에 저장되어 유지됩니다)

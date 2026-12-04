@@ -2,14 +2,13 @@
 # 설치: brew install xcodegen   (무료, 오픈소스)
 name: LiveSubtitle
 options:
-  bundleIdPrefix: com.example            # ← 본인 고유 값으로 변경 (예: com.yourname)
+  bundleIdPrefix: com.example            # 실제 값은 Config/Local.xcconfig의 BUNDLE_ID_PREFIX
   deploymentTarget:
     iOS: "26.0"                           # SpeechAnalyzer, TranslationSession(installedSource:) 최소 버전
   createIntermediateGroups: true
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    DEVELOPMENT_TEAM: ""                  # ← Xcode에서 본인 Team 선택 또는 여기에 Team ID 입력
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1,2"         # iPhone + iPad
 packages:
@@ -19,6 +18,9 @@ targets:
   LiveSubtitle:
     type: application
     platform: iOS
+    configFiles:
+      Debug: Config/Base.xcconfig
+      Release: Config/Base.xcconfig
     sources:
       - App
       - path: Shared
@@ -35,15 +37,18 @@ targets:
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         # iOS 27 ScreenCaptureKit: 백그라운드에서도 화면/오디오 캡처 유지
         UIBackgroundModes: [screen-capture]
+        NSSpeechRecognitionUsageDescription: "영상 속 말소리를 기기 안에서 문장으로 바꿔 자막을 만들기 위해 사용합니다. 음성은 외부로 전송하지 않습니다."
         NSScreenCaptureUsageDescription: "재생 중인 영상의 소리를 기기 안에서만 인식해 번역 자막을 만들기 위해 사용합니다. 녹화 파일은 저장하지 않습니다."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).livesubtitle
-        BUNDLE_ID_PREFIX: com.example
         GENERATE_INFOPLIST_FILE: NO
   LiveSubtitleBroadcast:
     type: app-extension
     platform: iOS
+    configFiles:
+      Debug: Config/Base.xcconfig
+      Release: Config/Base.xcconfig
     sources:
       - BroadcastExtension
       - path: Shared
@@ -61,5 +66,4 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).livesubtitle.BroadcastExtension
-        BUNDLE_ID_PREFIX: com.example
         GENERATE_INFOPLIST_FILE: NO

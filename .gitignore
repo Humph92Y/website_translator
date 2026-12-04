@@ -7,3 +7,5 @@ build/
 # 빌드마다 생성하는 비밀 키
 Shared/WireKey.swift
 .DS_Store
+# 개인 설정 (앱 고유 이름, 서명 팀)
+Config/Local.xcconfig

@@ -1,0 +1,161 @@
+import AVFoundation
+import Speech
+import SwiftUI
+
+/// Phase 2: Apple SpeechAnalyzer + SpeechTranscriber(iOS 26+)로 기기 안에서 음성 인식.
+/// - volatile(임시) 결과: 말하는 중간에 계속 바뀌는 문장
+/// - final(확정) 결과: 더 이상 바뀌지 않는 문장 → Phase 3에서 이것만 번역
+/// 외부 서버를 사용하지 않습니다. (언어 모델 최초 다운로드 제외)
+@MainActor
+final class SpeechEngine: ObservableObject {
+    struct Line: Identifiable {
+        let id = UUID()
+        let text: String
+        let audioEnd: Double     // 오디오 타임라인상 문장 끝(초)
+        let lagSeconds: Double   // 문장 끝 → 확정 결과 도착까지 걸린 시간(초)
+    }
+
+    enum Language: String, CaseIterable, Identifiable {
+        case japanese = "ja-JP", english = "en-US", korean = "ko-KR", chinese = "zh-CN"
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .japanese: return "일본어"
+            case .english: return "영어"
+            case .korean: return "한국어"
+            case .chinese: return "중국어"
+            }
+        }
+    }
+
+    @Published var language: Language = .japanese
+    @Published private(set) var running = false
+    @Published private(set) var status = "대기 중"
+    @Published private(set) var volatileText = ""
+    @Published private(set) var finals: [Line] = []
+    @Published private(set) var firstResultSeconds: Double?
+    @Published private(set) var finalCount = 0
+    @Published private(set) var averageLagSeconds: Double?
+    @Published private(set) var maxLagSeconds: Double = 0
+    @Published private(set) var fedSeconds: Double = 0
+
+    let feeder = AnalyzerFeeder()
+    private var analyzer: SpeechAnalyzer?
+    private var analyzerTask: Task<Void, Never>?
+    private var resultsTask: Task<Void, Never>?
+    private var meterTask: Task<Void, Never>?
+    private var startedAt = Date()
+    private var lagSum: Double = 0
+
+    func start() async {
+        guard !running else { return }
+        reset()
+        running = true
+
+        // 1) 기기 지원 확인 (Apple은 지원 기종 목록을 공개하지 않음 → 실행 시 확인)
+        guard SpeechTranscriber.isAvailable else {
+            fail("이 기기는 SpeechTranscriber를 지원하지 않습니다 (DictationTranscriber 대체는 다음 단계에서 추가)")
+            return
+        }
+        // 2) 음성 인식 권한
+        let auth = await withCheckedContinuation { (c: CheckedContinuation<SFSpeechRecognizerAuthorizationStatus, Never>) in
+            SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) }
+        }
+        guard auth == .authorized else { fail("음성 인식 권한이 필요합니다 (설정 → LiveSubtitle)"); return }
+
+        // 3) 언어 확인
+        let supported = await SpeechTranscriber.supportedLocales
+        guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: language.rawValue)),
+              supported.contains(where: { $0.identifier(.bcp47) == locale.identifier(.bcp47) }) else {
+            fail("\(language.title)는 이 기기의 SpeechTranscriber에서 지원되지 않습니다")
+            return
+        }
+
+        let transcriber = SpeechTranscriber(locale: locale,
+                                            transcriptionOptions: [],
+                                            reportingOptions: [.volatileResults],
+                                            attributeOptions: [.audioTimeRange])
+        do {
+            // 4) 언어 모델 다운로드 (처음 한 번, 인터넷 필요)
+            if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
+                status = "\(language.title) 인식 모델 다운로드 중… (처음 한 번)"
+                try await request.downloadAndInstall()
+            }
+            // 5) 입력 형식 결정 + 예열
+            let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber],
+                                                                       considering: feeder.pcmFormat) ?? feeder.pcmFormat
+            let analyzer = SpeechAnalyzer(modules: [transcriber],
+                                          options: SpeechAnalyzer.Options(priority: .userInitiated, modelRetention: .whileInUse))
+            self.analyzer = analyzer
+            try await analyzer.prepareToAnalyze(in: format)
+
+            let (stream, continuation) = AsyncStream.makeStream(of: AnalyzerInput.self, bufferingPolicy: .bufferingNewest(400))
+            feeder.attach(continuation, analyzerFormat: format)
+            startedAt = Date()
+
+            analyzerTask = Task {
+                do { try await analyzer.start(inputSequence: stream) }
+                catch { await MainActor.run { self.fail("분석기 오류: \(error.localizedDescription)") } }
+            }
+            resultsTask = Task {
+                do {
+                    for try await result in transcriber.results {
+                        let text = String(result.text.characters)
+                        let end = result.range.end.seconds
+                        await MainActor.run { self.handle(text: text, isFinal: result.isFinal, audioEnd: end) }
+                    }
+                } catch {
+                    await MainActor.run { self.fail("인식 결과 오류: \(error.localizedDescription)") }
+                }
+            }
+            meterTask = Task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 500_000_000)
+                    await MainActor.run { self.fedSeconds = self.feeder.fedSeconds }
+                }
+            }
+            status = "\(language.title) 인식 중 (\(Int(format.sampleRate)) Hz 입력)"
+        } catch {
+            fail("준비 실패: \(error.localizedDescription)")
+        }
+    }
+
+    func stop() {
+        feeder.detach()
+        meterTask?.cancel(); meterTask = nil
+        let analyzer = self.analyzer
+        self.analyzer = nil
+        Task {
+            await analyzer?.cancelAndFinishNow()
+        }
+        analyzerTask?.cancel(); analyzerTask = nil
+        resultsTask?.cancel(); resultsTask = nil
+        running = false
+        if !status.hasPrefix("오류") { status = "중지됨" }
+    }
+
+    private func handle(text: String, isFinal: Bool, audioEnd: Double) {
+        if firstResultSeconds == nil, !text.isEmpty { firstResultSeconds = Date().timeIntervalSince(startedAt) }
+        guard isFinal else { volatileText = text; return }
+        volatileText = ""
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let lag = audioEnd.isFinite ? max(0, feeder.fedSeconds - audioEnd) : 0
+        finalCount += 1
+        lagSum += lag
+        averageLagSeconds = lagSum / Double(finalCount)
+        maxLagSeconds = max(maxLagSeconds, lag)
+        finals.insert(Line(text: trimmed, audioEnd: audioEnd, lagSeconds: lag), at: 0)
+        if finals.count > 12 { finals.removeLast() }  // 전체 대본은 저장하지 않음
+    }
+
+    private func fail(_ message: String) {
+        status = "오류: " + message
+        stop()
+    }
+
+    private func reset() {
+        volatileText = ""; finals = []; firstResultSeconds = nil
+        finalCount = 0; averageLagSeconds = nil; maxLagSeconds = 0; lagSum = 0; fedSeconds = 0
+    }
+}

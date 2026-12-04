@@ -27,6 +27,9 @@ jobs:
           ./scripts/generate-wire-key.sh
           xcodegen generate
           git diff --stat -- LiveSubtitle.xcodeproj Config || true
+          # 리눅스 개발 환경(XcodeGen 없음)에서 커밋할 수 있도록 생성된 프로젝트를 로그에 출력
+          COPYFILE_DISABLE=1 tar czf /tmp/xcodeproj.tgz LiveSubtitle.xcodeproj/project.pbxproj Config/App-Info.plist Config/Broadcast-Info.plist
+          echo "XCODEPROJ_BEGIN"; base64 -i /tmp/xcodeproj.tgz | tr -d '\n'; echo; echo "XCODEPROJ_END"
       - name: Build app + broadcast extension (iOS Simulator, unsigned)
         run: |
           xcodebuild -project LiveSubtitle.xcodeproj -scheme LiveSubtitle \

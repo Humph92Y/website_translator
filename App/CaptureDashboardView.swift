@@ -4,6 +4,7 @@ import CaptureCore
 /// Phase 1 PoC 화면: "Safari 영상의 내부 오디오가 실제로 들어오는가?"만 확인합니다.
 struct CaptureDashboardView: View {
     @EnvironmentObject var model: CaptureDashboardModel
+    @EnvironmentObject var speech: SpeechEngine
 
     var body: some View {
         NavigationStack {
@@ -26,6 +27,8 @@ struct CaptureDashboardView: View {
                     Text("그다음 Safari에서 영상을 재생하고, 잠시 후 이 앱으로 돌아와 결과를 확인하세요.")
                         .font(.caption)
                 }
+
+                SpeechSection(speech: speech)
 
                 Section("2. 판정") {
                     verdictRow("앱 오디오 버퍼 수신", ok: (model.stats?.appAudioBuffers ?? 0) > 0)
@@ -64,7 +67,7 @@ struct CaptureDashboardView: View {
                     Button("초기화", role: .destructive) { model.resetCounters() }
                 }
             }
-            .navigationTitle("Phase 1 · 오디오 캡처")
+            .navigationTitle("오디오 캡처 · 음성 인식")
         }
     }
 

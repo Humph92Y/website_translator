@@ -20,9 +20,13 @@ final class CaptureDashboardModel: ObservableObject {
         return false
     }
 
-    init() {
+    private let feeder: AnalyzerFeeder
+
+    init(feeder: AnalyzerFeeder) {
+        self.feeder = feeder
         receiver.onStats = { [weak self] s in Task { @MainActor in self?.stats = s } }
-        receiver.onAudio = { [weak self] _, pcm in
+        receiver.onAudio = { [weak self, feeder] _, pcm in
+            feeder.append(pcm16LE: pcm)   // Phase 2: 음성 인식기로 전달 (인식 중일 때만 사용됨)
             let level = AudioLevelMeter.level(pcm16LE: pcm)
             let seconds = Double(pcm.count / 2) / 16_000
             Task { @MainActor in
@@ -43,7 +47,8 @@ final class CaptureDashboardModel: ObservableObject {
         let source = (sckSource as? ScreenCaptureKitAudioSource) ?? ScreenCaptureKitAudioSource()
         source.onStats = { [weak self] s in Task { @MainActor in self?.stats = s } }
         source.onState = { [weak self] s in Task { @MainActor in self?.log(s) } }
-        source.onAudio = { [weak self] _, pcm in
+        source.onAudio = { [weak self, feeder] _, pcm in
+            feeder.append(pcm16LE: pcm)
             let seconds = Double(pcm.count / 2) / 16_000
             let level = AudioLevelMeter.level(pcm16LE: pcm)
             Task { @MainActor in

@@ -1,0 +1,5 @@
+// 공통 빌드 설정. 개인 값(앱 고유 이름, 서명 팀)은 Config/Local.xcconfig에 둡니다(git에 올리지 않음).
+// Local.xcconfig는 scripts/update.sh가 처음 실행될 때 자동으로 만들어 줍니다.
+BUNDLE_ID_PREFIX = com.example
+DEVELOPMENT_TEAM =
+#include? "Local.xcconfig"

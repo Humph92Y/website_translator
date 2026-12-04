@@ -16,6 +16,7 @@
 		6B4191DBF38BE90C710996ED /* SampleHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CB31A5985597B51D4539386 /* SampleHandler.swift */; };
 		6F19A77C5DD969479C54687A /* MemoryFootprint.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE6CF78966E5E56DB959064F /* MemoryFootprint.swift */; };
 		718FDB210926C29EBAFD04F9 /* AudioSampleConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C12D91D755707F1C4EABEB7B /* AudioSampleConverter.swift */; };
+		74AF0BAFEB9C7C862DF210D6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 24754B3D599648F7FB23618E /* Assets.xcassets */; };
 		79C13E0C852D4AED3DB3D7FC /* AnalyzerFeeder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5905B71368B0E4A0E8DA3B2 /* AnalyzerFeeder.swift */; };
 		7A631EAE121AED30499C84CD /* CaptureDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4AD1B2FEB10838B82FB9D3 /* CaptureDashboardView.swift */; };
 		8C8DFEC10B9FA2A77A534FBE /* WireKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = E14001FDAE16F85DB2064681 /* WireKey.swift */; };
@@ -62,6 +63,7 @@
 		00FD316A92EB3926207C42FF /* BroadcastPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BroadcastPickerView.swift; sourceTree = "<group>"; };
 		14AF2B48E300A52F09E8FBAA /* LoopbackReceiver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopbackReceiver.swift; sourceTree = "<group>"; };
 		20B9736EAA8CBF9D54A76D45 /* SpeechEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechEngine.swift; sourceTree = "<group>"; };
+		24754B3D599648F7FB23618E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		3D4AD1B2FEB10838B82FB9D3 /* CaptureDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureDashboardView.swift; sourceTree = "<group>"; };
 		3F11900FB78EF7D53DAE812B /* ScreenCaptureKitAudioSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCaptureKitAudioSource.swift; sourceTree = "<group>"; };
 		5CB31A5985597B51D4539386 /* SampleHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleHandler.swift; sourceTree = "<group>"; };
@@ -136,6 +138,7 @@
 		4E17497C1D180BCCF44E4BAB /* App */ = {
 			isa = PBXGroup;
 			children = (
+				24754B3D599648F7FB23618E /* Assets.xcassets */,
 				00FD316A92EB3926207C42FF /* BroadcastPickerView.swift */,
 				CC56E7E53CA89DC41BAC87A7 /* CaptureDashboardModel.swift */,
 				3D4AD1B2FEB10838B82FB9D3 /* CaptureDashboardView.swift */,
@@ -241,6 +244,7 @@
 			buildConfigurationList = 3FF43ADF24E2467AFD2A866B /* Build configuration list for PBXNativeTarget "LiveSubtitle" */;
 			buildPhases = (
 				212D7497067B454C50AA6407 /* Sources */,
+				FE70B50159BAA65B1A134665 /* Resources */,
 				8B5E9597470A97E491E7A44F /* Frameworks */,
 				55CD1100E7A22A432657BDC9 /* Embed Foundation Extensions */,
 			);
@@ -298,6 +302,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		FE70B50159BAA65B1A134665 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				74AF0BAFEB9C7C862DF210D6 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		212D7497067B454C50AA6407 /* Sources */ = {

@@ -98,8 +98,9 @@ final class SubtitlePiPController: NSObject, ObservableObject {
         let isPlaceholder = text.isEmpty
         guard let image = Self.drawSubtitle(shown, style: style, dim: isPlaceholder, height: &canvasHeight),
               let buffer = Self.sampleBuffer(from: image) else { return }
-        if displayLayer.status == .failed { displayLayer.flush() }
-        displayLayer.enqueue(buffer)
+        let renderer = displayLayer.sampleBufferRenderer   // iOS 18+ 권장 방식
+        if renderer.status == .failed { renderer.flush() }
+        renderer.enqueue(buffer)
     }
 
     /// 자막 글자를 그림으로 만듭니다. 길면 마지막 줄들(최대 maxLines)만 남깁니다.

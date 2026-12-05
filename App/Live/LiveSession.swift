@@ -37,7 +37,10 @@ final class LiveSession: ObservableObject {
         }
     }
 
-    @Published private(set) var state: State = .idle
+    @Published private(set) var state: State = .idle {
+        // 시작을 누른 뒤(기다리는 중·실행 중)에만 "앱을 나가면 자막 창 자동 표시" 허용
+        didSet { pip.setAutoStart(state == .waitingForCapture || state == .live) }
+    }
     /// 소리 캡처 연결을 오래 기다리는 중인지 (도움말·다시 열기 버튼 표시용)
     @Published private(set) var captureSlow = false
     private var slowTimer: DispatchWorkItem?
@@ -167,7 +170,7 @@ final class LiveSession: ObservableObject {
         if !connected, state == .live, !capture.sckRunning {
             // 사용자가 제어 센터 등에서 방송을 멈춘 경우
             speech.stop()
-            pip.stop()
+                pip.stop()
             state = .idle
         }
     }

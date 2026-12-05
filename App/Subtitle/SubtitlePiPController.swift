@@ -83,11 +83,19 @@ final class SubtitlePiPController: NSObject, ObservableObject {
         let controller = AVPictureInPictureController(contentSource: source)
         controller.delegate = self
         controller.requiresLinearPlayback = true          // 재생/건너뛰기 버튼 숨김
-        controller.canStartPictureInPictureAutomaticallyFromInline = true // 앱을 나가면 자동으로 PiP 시작
+        // 시작 전에는 앱을 나가도 PiP가 뜨지 않게 꺼 둠. 시작을 누른 뒤에만 켬 (setAutoStart)
+        controller.canStartPictureInPictureAutomaticallyFromInline = autoStart
         pip = controller
         possibleObservation = controller.observe(\.isPictureInPicturePossible, options: [.initial, .new]) { [weak self] c, _ in
             DispatchQueue.main.async { self?.isPossible = c.isPictureInPicturePossible }
         }
+    }
+
+    /// 자막이 켜져 있는 동안만 "앱을 나가면 자동으로 자막 창 띄우기"를 허용
+    private var autoStart = false
+    func setAutoStart(_ on: Bool) {
+        autoStart = on
+        pip?.canStartPictureInPictureAutomaticallyFromInline = on
     }
 
     func toggle() {

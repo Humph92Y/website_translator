@@ -88,9 +88,9 @@ struct SubtitleStyleView: View {
 
     private var widthLabel: String {
         switch settings.style.landscapeAspect {
-        case ..<7: return L("좁게")
-        case ..<11: return L("보통")
-        case ..<15: return L("넓게")
+        case ..<5: return L("좁게")
+        case ..<7: return L("보통")
+        case ..<9: return L("넓게")
         default: return L("아주 넓게")
         }
     }

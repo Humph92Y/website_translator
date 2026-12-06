@@ -16,7 +16,11 @@ final class BroadcastLauncher: ObservableObject {
     }()
 
     /// 방송 시작/중지 시스템 화면을 엽니다.
+    private var lastPresentedAt = Date.distantPast
     func present() {
+        // 짧은 시간에 여러 번 열면 시스템 방송 화면이 겹칠 수 있어 2초 안의 중복 요청은 무시
+        guard Date().timeIntervalSince(lastPresentedAt) > 2 else { return }
+        lastPresentedAt = Date()
         for case let button as UIButton in picker.subviews {
             button.sendActions(for: .touchUpInside)
             return

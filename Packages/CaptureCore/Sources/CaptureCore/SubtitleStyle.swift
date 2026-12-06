@@ -36,17 +36,17 @@ public struct SubtitleStyle: Codable, Equatable, Sendable {
     public var alignment: Alignment
     /// 가로 화면 자막 창의 줄 수 (1~3)
     public var landscapeLines: Int { didSet { landscapeLines = Self.clampLandscapeLines(landscapeLines) } }
-    /// 가로 화면 자막 창의 가로:세로 비율 (4~16). 클수록 넓고 얇은 띠
+    /// 가로 화면 자막 창의 가로:세로 비율 (4~10, 너무 납작한 창은 시스템 PiP에 부담이 될 수 있어 제한). 클수록 넓고 얇은 띠
     public var landscapeAspect: Double { didSet { landscapeAspect = Self.clampAspect(landscapeAspect) } }
 
     public static let fontRange: ClosedRange<Double> = 14...48
     public static let linesRange: ClosedRange<Int> = 1...4
     public static let landscapeLinesRange: ClosedRange<Int> = 1...3
-    public static let aspectRange: ClosedRange<Double> = 4...16
+    public static let aspectRange: ClosedRange<Double> = 4...10
 
     public init(fontSize: Double = 22, textColor: RGBA = .white, backgroundColor: RGBA = .black,
                 backgroundOpacity: Double = 0.6, position: Position = .bottom, maxLines: Int = 2,
-                alignment: Alignment = .center, landscapeLines: Int = 1, landscapeAspect: Double = 12) {
+                alignment: Alignment = .center, landscapeLines: Int = 1, landscapeAspect: Double = 8) {
         self.fontSize = Self.clampFont(fontSize)
         self.textColor = textColor
         self.backgroundColor = backgroundColor
@@ -90,7 +90,7 @@ public struct SubtitleStyle: Codable, Equatable, Sendable {
         var a = self, b = other
         a.maxLines = 1; b.maxLines = 1
         a.landscapeLines = 1; b.landscapeLines = 1
-        a.landscapeAspect = 12; b.landscapeAspect = 12
+        a.landscapeAspect = 8; b.landscapeAspect = 8
         return a == b
     }
 

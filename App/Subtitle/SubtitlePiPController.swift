@@ -30,6 +30,12 @@ final class SubtitlePiPController: NSObject, ObservableObject {
     /// 가로 영상용 넓고 얇은 창인지
     private var wide = false
     private var orientationTimer: Timer?
+    private var pendingWide: Bool?
+    private var pendingSince = Date()
+    /// 그리기 횟수 제한 (초당 최대 약 8번) — 시스템 PiP 창에 프레임을 너무 자주 보내지 않게
+    private var lastRenderAt = Date.distantPast
+    private var renderScheduled = false
+    private let minRenderInterval: TimeInterval = 0.12
     /// 자막 창 모양 선택: 자동(기기 방향), 세로용, 가로용
     private var shape: SubtitleWindowShape = .auto
 
@@ -64,7 +70,13 @@ final class SubtitlePiPController: NSObject, ObservableObject {
             let o = UIDevice.current.orientation
             if o.isLandscape { newWide = true } else if o.isPortrait { newWide = false } else { newWide = wide } // 평평하게 놓으면 유지
         }
-        guard force || newWide != wide else { return }
+        guard force || newWide != wide else { pendingWide = nil; return }
+        if !force {
+            // 방향이 1.5초 이상 그대로일 때만 창 모양을 바꿈 (흔들릴 때마다 시스템 PiP 창 크기가 계속 바뀌지 않게)
+            if pendingWide != newWide { pendingWide = newWide; pendingSince = Date(); return }
+            guard Date().timeIntervalSince(pendingSince) >= 1.5 else { return }
+        }
+        pendingWide = nil
         wide = newWide
         render()
     }
@@ -76,7 +88,6 @@ final class SubtitlePiPController: NSObject, ObservableObject {
             lastError = L("이 기기는 PiP(화면 속 화면)를 지원하지 않습니다")
             return
         }
-        activateAudioSession()
         render()
         let source = AVPictureInPictureController.ContentSource(sampleBufferDisplayLayer: displayLayer,
                                                                 playbackDelegate: self)
@@ -120,6 +131,11 @@ final class SubtitlePiPController: NSObject, ObservableObject {
 
     func stop() {
         pip?.stopPictureInPicture()
+        // 자막을 끄면 오디오 세션도 놓아줌 (쓰지 않는 동안 시스템 자원을 붙잡고 있지 않게)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self, !self.autoStart, !(self.pip?.isPictureInPictureActive ?? false) else { return }
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
     }
 
     /// 자막 줄 갱신: 앞쪽 줄은 이전 문장(흐리게), 마지막 줄은 지금 말하는 문장
@@ -153,6 +169,18 @@ final class SubtitlePiPController: NSObject, ObservableObject {
     // MARK: - 그리기
 
     private func render() {
+        let wait = minRenderInterval - Date().timeIntervalSince(lastRenderAt)
+        guard wait <= 0 else {
+            if !renderScheduled {
+                renderScheduled = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+                    self?.renderScheduled = false
+                    self?.render()
+                }
+            }
+            return
+        }
+        lastRenderAt = Date()
         let isPlaceholder = lines.isEmpty
         guard let image = Self.drawSubtitle(lines: isPlaceholder ? [placeholder] : lines, style: style,
                                             dim: isPlaceholder, wide: wide, height: &canvasHeight),
@@ -173,7 +201,7 @@ final class SubtitlePiPController: NSObject, ObservableObject {
         // iOS가 PiP 최대 크기를 제한하므로, 비율이 넓을수록 화면 폭을 더 쓰고 낮을수록 창이 커 보임.
         let maxLines = CGFloat(wide ? style.landscapeLines : style.maxLines)
         let canvasHeight = ceil(lineHeight * maxLines + padding * 1.2)
-        let width = wide ? min(4096, max(canvasWidth, ceil(canvasHeight * CGFloat(style.landscapeAspect)))) : canvasWidth
+        let width = wide ? min(2048, max(canvasWidth, ceil(canvasHeight * CGFloat(style.landscapeAspect)))) : canvasWidth
         let canvas = CGSize(width: width, height: canvasHeight)
         height = canvas.height
 

@@ -27,12 +27,19 @@ final class SampleHandler: RPBroadcastSampleHandler {
     private var statsTimer: DispatchSourceTimer?
     private var reconnectPending = false
     private var finished = false
+    /// 재연결 간격 (0.5초에서 시작해 최대 4초까지 늘림)
+    private var retryDelay: TimeInterval = 0.5
+    private var nextConnectAt = Date.distantPast
+    /// 마지막으로 앱과 연결돼 있던 시각 — 앱이 꺼진 채 오래 지나면 방송을 스스로 멈춤
+    private var lastAppContactAt = Date()
+    private let appGoneTimeout: TimeInterval = 30
 
     // MARK: Broadcast lifecycle
 
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
         queue.async {
             self.stats = CaptureStats(backend: .replayKitBroadcast)
+            self.lastAppContactAt = Date()
             self.connect()
             let timer = DispatchSource.makeTimerSource(queue: self.queue)
             timer.schedule(deadline: .now() + 0.5, repeating: .milliseconds(500))
@@ -104,7 +111,17 @@ final class SampleHandler: RPBroadcastSampleHandler {
         stats.droppedChunks = pcmQueue.dropped
         stats.record(memoryMB: MemoryFootprint.currentMB())
         stats.updatedAt = Date()
-        if connection == nil { connect() }
+        if authenticated { lastAppContactAt = Date(); retryDelay = 0.5 }
+        // 앱이 강제 종료되는 등으로 30초 넘게 연결이 없으면 화면 녹화를 계속 붙잡지 않고 방송을 끝냄
+        if Date().timeIntervalSince(lastAppContactAt) > appGoneTimeout {
+            finished = true
+            let error = NSError(domain: "LiveSub", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: "LiveSub 앱과 연결이 끊겨 방송을 멈췄어요. / LiveSub stopped broadcasting because the app was closed.",
+            ])
+            finishBroadcastWithError(error)
+            return
+        }
+        if connection == nil, Date() >= nextConnectAt { connect() }
         guard authenticated, let json = try? JSONEncoder().encode(stats) else { return }
         send(LoopbackWire.Frame(kind: .stats, payload: json))
     }
@@ -139,6 +156,10 @@ final class SampleHandler: RPBroadcastSampleHandler {
     }
 
     private func dropConnection() {
+        if !authenticated {
+            nextConnectAt = Date().addingTimeInterval(retryDelay)
+            retryDelay = min(retryDelay * 2, 4)
+        }
         connection?.cancel()
         connection = nil
         authenticated = false

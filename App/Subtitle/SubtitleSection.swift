@@ -99,7 +99,7 @@ struct SubtitleStyleView: View {
     private var stylePreview: some View {
         var height: CGFloat = 0
         let wide = settings.shape == .landscape
-        let sample = [L("네, 그 점검이 끝나면 연락드리겠습니다."), L("주방은 어디에 있나요?"), L("아, 그게 오늘이었나요?")]
+        let sample = [L("안녕하세요, 만나서 반가워요."), L("오늘 날씨가 정말 좋네요."), L("자막이 이렇게 보여요.")]
         let image = SubtitlePiPController.drawSubtitle(lines: wide ? Array(sample.suffix(settings.style.landscapeLines)) : sample, style: settings.style,
                                                        dim: false, wide: wide, height: &height)
         return Group {

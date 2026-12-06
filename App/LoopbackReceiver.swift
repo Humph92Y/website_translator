@@ -29,7 +29,12 @@ final class LoopbackReceiver {
     }
 
     private func bind() {
-        guard listener == nil else { return }
+        // 앱이 뒤에 있는 동안 iOS가 소켓을 정리하면 수신 대기가 조용히 죽어 있을 수 있음 → 정상(ready)이 아니면 새로 염
+        if let existing = listener {
+            if case .ready = existing.state { return }
+            existing.cancel()
+            listener = nil
+        }
         do {
             let parameters = NWParameters.tcp
             parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1",
@@ -41,7 +46,7 @@ final class LoopbackReceiver {
                 guard let self, let l, self.listener === l else { return }
                 switch state {
                 case .ready: self.report("수신 대기 중 (127.0.0.1:\(LoopbackWire.port))")
-                case .failed(let error):
+                case .waiting(let error), .failed(let error):
                     self.report("수신 대기 실패: \(error.localizedDescription) — 1초 후 재시도")
                     self.listener = nil
                     self.queue.asyncAfter(deadline: .now() + 1) { self.bind() }

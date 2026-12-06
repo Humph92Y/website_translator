@@ -121,6 +121,11 @@ final class SampleHandler: RPBroadcastSampleHandler {
             switch state {
             case .ready:
                 self.receive(on: c)
+                // 앱이 멈춰 있을 때 iOS가 연결만 받아 두는 경우가 있음 → 2초 안에 앱 인사가 없으면 끊고 다시 연결
+                self.queue.asyncAfter(deadline: .now() + 2) { [weak self, weak c] in
+                    guard let self, let c, self.connection === c, !self.authenticated else { return }
+                    self.dropConnection()
+                }
             case .failed, .cancelled:
                 self.dropConnection()
             case .waiting:

@@ -61,7 +61,10 @@ struct LiveSubtitleApp: App {
             .environmentObject(launcher)
             .environmentObject(session)
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { model.appBecameActive() }
+                if phase == .active {
+                    model.appBecameActive()
+                    session.appBecameActive()
+                }
             }
             .onAppear { model.appBecameActive() }
         }

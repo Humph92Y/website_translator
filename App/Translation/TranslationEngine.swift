@@ -129,13 +129,24 @@ final class TranslationEngine: ObservableObject {
     /// "zh-Hans"/"zh-Hant"처럼 문자 체계가 중요한 언어는 그것까지, 나머지는 언어(+지역) 코드로
     private static func identifier(for language: Locale.Language) -> String {
         guard let code = language.languageCode?.identifier else { return language.minimalIdentifier }
-        if code == "zh", let script = language.script?.identifier { return "zh-\(script)" }
+        if code == "zh" {
+            // 중국어는 간체/번체를 항상 명시 (설치 상태 확인이 어긋나지 않게)
+            if let script = language.script?.identifier { return "zh-\(script)" }
+            let region = language.region?.identifier
+            return (region == "TW" || region == "HK" || region == "MO") ? "zh-Hant" : "zh-Hans"
+        }
         if let region = language.region?.identifier { return "\(code)-\(region)" }
         return code
     }
 
     func requestDownload() {
-        downloadConfiguration = TranslationSession.Configuration(source: sourceLanguage, target: targetLanguage)
+        let config = TranslationSession.Configuration(source: sourceLanguage, target: targetLanguage)
+        if let current = downloadConfiguration, current.source == config.source, current.target == config.target {
+            // 같은 조합을 다시 요청하면(앱을 나갔다 와서 다시 누른 경우 등) 값이 같아 화면이 안 뜨므로 강제로 다시 띄움
+            downloadConfiguration?.invalidate()
+        } else {
+            downloadConfiguration = config
+        }
     }
 
     func downloadFinished(speechLocale: String) {

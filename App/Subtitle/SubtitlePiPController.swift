@@ -93,6 +93,7 @@ final class SubtitlePiPController: NSObject, ObservableObject {
 
     /// 자막이 켜져 있는 동안만 "앱을 나가면 자동으로 자막 창 띄우기"를 허용
     private var autoStart = false
+    fileprivate var retriedStart = false
     func setAutoStart(_ on: Bool) {
         autoStart = on
         pip?.canStartPictureInPictureAutomaticallyFromInline = on
@@ -284,7 +285,7 @@ final class SubtitlePiPController: NSObject, ObservableObject {
 
 extension SubtitlePiPController: AVPictureInPictureControllerDelegate {
     func pictureInPictureControllerDidStartPictureInPicture(_ controller: AVPictureInPictureController) {
-        DispatchQueue.main.async { self.isActive = true; self.lastError = nil }
+        DispatchQueue.main.async { self.isActive = true; self.lastError = nil; self.retriedStart = false }
     }
 
     func pictureInPictureControllerDidStopPictureInPicture(_ controller: AVPictureInPictureController) {
@@ -293,7 +294,15 @@ extension SubtitlePiPController: AVPictureInPictureControllerDelegate {
 
     func pictureInPictureController(_ controller: AVPictureInPictureController,
                                     failedToStartPictureInPictureWithError error: Error) {
-        DispatchQueue.main.async { self.lastError = L("PiP 시작 실패: %@", error.localizedDescription) }
+        DispatchQueue.main.async {
+            // 방송 화면이 막 닫히는 중이면 실패할 수 있어 1초 뒤 한 번만 다시 시도
+            if !self.retriedStart, UIApplication.shared.applicationState == .active {
+                self.retriedStart = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.start() }
+                return
+            }
+            self.lastError = L("자막 창을 띄우지 못했어요. '자막 창 다시 띄우기'를 눌러 주세요.")
+        }
     }
 }
 

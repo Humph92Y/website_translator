@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import Speech
+import UIKit
 
 /// "시작" 버튼 하나로 전체 흐름을 자동 진행합니다.
 /// 1) 번역 언어 팩 확인 → 2) 음성 인식 준비 → 3) 소리 캡처(방송) 시작 화면 열기 → 4) 연결되면 자막 창(PiP) 켜기
@@ -158,6 +159,16 @@ final class LiveSession: ObservableObject {
         if wasCapturing { launcher.present() }
     }
 
+    /// 앱으로 돌아올 때마다: 언어 팩을 기다리던 중이면 설치됐는지 다시 확인하고, 됐으면 이어서 시작
+    /// (다운로드 중에 앱을 나가면 완료 알림을 못 받아 "언어 팩 필요"에 멈춰 있던 문제 대응)
+    func appBecameActive() {
+        guard state == .needsLanguagePack else { return }
+        Task {
+            await translation.refresh(speechLocale: speech.language.rawValue)
+            if translation.pack == .installed, state == .needsLanguagePack { await start() }
+        }
+    }
+
     /// 언어 팩 다운로드가 끝나면 이어서 자동 시작
     func languagePackFinished() {
         guard state == .needsLanguagePack else { return }
@@ -181,7 +192,8 @@ final class LiveSession: ObservableObject {
         // 방송 시작 화면이 닫힐 시간을 조금 준 뒤 자막 창을 띄움
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
             guard let self, self.state == .live else { return }
-            self.pip.start()
+            // 앱이 화면 앞에 있을 때만 직접 띄움. 뒤에 있으면 자동 시작 설정이 대신 띄움
+            if UIApplication.shared.applicationState == .active { self.pip.start() }
         }
     }
 }

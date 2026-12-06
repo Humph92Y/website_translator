@@ -1,0 +1,55 @@
+# macOS 클라우드에서 컴파일만 확인합니다 (서명/기기 설치 없음).
+# 실제 오디오 캡처 동작은 실기기에서만 검증할 수 있습니다.
+name: iOS build check
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          # 가장 최신 Xcode 중 iOS 플랫폼(기기+시뮬레이터)이 설치된 것을 고름
+          # (러너 이미지에 iOS 플랫폼 없이 설치된 최신 Xcode가 섞여 있으면 빌드가 실패함)
+          for X in $(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -rV); do
+            if DEVELOPER_DIR="$X/Contents/Developer" xcodebuild -showsdks 2>/dev/null | grep -q "iphonesimulator"; then
+              sudo xcode-select -s "$X"; break
+            fi
+          done
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version
+      - name: Unit tests (CaptureCore, macOS)
+        run: swift test --package-path Packages/CaptureCore
+      - name: Generate project (check committed project matches project.yml)
+        run: |
+          brew install xcodegen
+          ./scripts/generate-wire-key.sh
+          xcodegen generate
+          git diff --stat -- LiveSubtitle.xcodeproj Config || true
+          # 리눅스 개발 환경(XcodeGen 없음)에서 커밋할 수 있도록 생성된 프로젝트를 로그에 출력
+          COPYFILE_DISABLE=1 tar czf /tmp/xcodeproj.tgz LiveSubtitle.xcodeproj/project.pbxproj Config/App-Info.plist Config/Broadcast-Info.plist
+          echo "XCODEPROJ_BEGIN"; base64 -i /tmp/xcodeproj.tgz | tr -d '\n'; echo; echo "XCODEPROJ_END"
+      - name: Build app + broadcast extension (iOS Simulator, unsigned)
+        run: |
+          set +e
+          xcodebuild -project LiveSubtitle.xcodeproj -scheme LiveSubtitle \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build > /tmp/build.log 2>&1; rc=$?
+          grep -E "error:|warning: .*deprecated" /tmp/build.log | sort -u | head -50 || true
+          tail -40 /tmp/build.log
+          exit $rc
+      - name: Build for device SDK (unsigned)
+        run: |
+          set +e
+          xcodebuild -project LiveSubtitle.xcodeproj -scheme LiveSubtitle \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO build > /tmp/build.log 2>&1; rc=$?
+          grep -E "error:|warning: .*deprecated" /tmp/build.log | sort -u | head -50 || true
+          tail -40 /tmp/build.log
+          exit $rc

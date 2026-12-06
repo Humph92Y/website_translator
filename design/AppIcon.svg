@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4A79A8"/>
+      <stop offset="0.45" stop-color="#24497A"/>
+      <stop offset="1" stop-color="#112B52"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="512" cy="120" r="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#06142B" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" filter="url(#shadow)">
+    <!-- 카메라 -->
+    <circle cx="575" cy="262" r="46"/>
+    <circle cx="700" cy="252" r="58"/>
+    <line x1="630" y1="480" x2="575" y2="590"/>
+    <line x1="630" y1="480" x2="630" y2="600"/>
+    <line x1="630" y1="480" x2="690" y2="590"/>
+    <rect x="510" y="322" width="240" height="160" rx="32" fill="url(#bg)"/>
+    <circle cx="705" cy="440" r="13" fill="#FFFFFF" stroke="none"/>
+    <path d="M780,370 L870,318 V486 L780,434 Z" fill="#FFFFFF" stroke-width="20"/>
+    <!-- CC 말풍선 -->
+    <path d="M195,470 H475 A40,40 0 0 1 515,510 V632 A40,40 0 0 1 475,672 H270 L195,740 L210,672 H195 A40,40 0 0 1 155,632 V510 A40,40 0 0 1 195,470 Z" fill="url(#bg)"/>
+    <path d="M300,535 A52,52 0 1 0 300,607" stroke-width="30"/>
+    <path d="M435,535 A52,52 0 1 0 435,607" stroke-width="30"/>
+    <!-- 번역 자막 말풍선 -->
+    <path d="M455,652 H830 A52,52 0 0 1 882,704 V752 A52,52 0 0 1 830,804 H510 L438,866 L452,804 Q405,804 405,756 V704 A52,52 0 0 1 455,652 Z" fill="url(#bg)"/>
+    <g stroke-width="24">
+      <path d="M520,730 c10,-22 20,-22 30,0 s20,22 30,0"/>
+      <path d="M613,730 c10,-22 20,-22 30,0 s20,22 30,0"/>
+      <path d="M706,730 c10,-22 20,-22 30,0 s20,22 30,0"/>
+    </g>
+  </g>
+</svg>
